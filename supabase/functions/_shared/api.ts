@@ -10,6 +10,7 @@ export const serviceIds = new Set([
   'astreinte-technique', 'environnement', 'mouillages-affaires-maritimes', 'urbanisme-vie-economique',
   'ccas', 'maison-habitants', 'residence-penhoet', 'finances-comptabilite', 'marches-juridiques',
   'drh', 'petite-enfance-jeunesse', 'sport-culture-associatif', 'communication', 'reserve-naturelle',
+  'animation-education', 'social', 'conseil-population', 'administration', 'pas-fait-pour-la-mairie',
 ]);
 
 export function json(data: unknown, status = 200): Response {

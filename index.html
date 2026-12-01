@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#172133">
-  <meta name="description" content="Quel service de la mairie de Séné sommeille en toi ? Un quiz interne en dix questions.">
-  <title>Quel service sommeille en toi ? — Mairie de Séné</title>
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="Quel service de la mairie de Séné te correspond ? Un quiz interne en 17 questions.">
+  <title>Quel service te correspond ? — Mairie de Séné</title>
   <link rel="stylesheet" href="css/style.css">
   <script defer src="js/vendor/qrcode.min.js"></script>
   <script defer src="js/services.js"></script>
@@ -15,97 +15,134 @@
   <script defer src="js/app.js"></script>
 </head>
 <body>
-  <header class="topbar"><a class="wordmark" href="#accueil" aria-label="Quiz municipal de Séné, accueil">SÉNÉ <b>QUIZ</b></a></header>
-  <main class="app-shell">
-    <section id="screen-home" class="screen screen--active home" aria-labelledby="home-title">
+  <header class="topbar">
+    <div class="page-width">
+      <a class="wordmark" href="#accueil" aria-label="Séné Quiz, accueil">Séné <b>Quiz</b></a>
+    </div>
+  </header>
+  <main class="page-width">
+    <section id="screen-home" class="screen home" aria-labelledby="home-title">
       <div class="home__copy">
-        <p class="kicker">Le grand quiz des services</p>
-        <h1 id="home-title">ET TOI,<br>QUEL <span>SERVICE</span><br>SOMMEILLE EN TOI&nbsp;?</h1>
-        <p class="home__lead">Dix choix au feeling pour découvrir où ton talent ferait sensation à la mairie de Séné.</p>
-        <div class="home__actions">
-          <button id="create-session-button" class="button button--primary">CRÉER UNE SESSION <span aria-hidden="true">→</span></button>
-          <button id="show-join-button" class="button button--outline">REJOINDRE UNE SESSION</button>
-          <button id="start-button" class="text-button home__solo">Jouer seul sur cet appareil</button>
-        </div>
-        <form id="join-form" class="join-form" hidden>
+        <p class="eyebrow">Mairie de Séné</p>
+        <h1 id="home-title" tabindex="-1">Quel service te correspond&nbsp;?</h1>
+        <p class="home__meta">17 questions <span aria-hidden="true">·</span> 7 résultats possibles</p>
+        <button id="start-button" class="button button--primary" type="button">Jouer en solo</button>
+      </div>
+      <section class="home__sessions" aria-labelledby="home-sessions-title">
+        <h2 id="home-sessions-title">Jouer en groupe</h2>
+        <p>Rejoins une session avec le numéro donné par l’organisateur.</p>
+        <button id="show-join-button" class="button button--outline" type="button" aria-expanded="false" aria-controls="join-form">Rejoindre une session</button>
+        <form id="join-form" class="session-form" hidden>
           <label for="join-code">Numéro de session</label>
-          <div class="join-form__row"><input id="join-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" required><button class="button button--primary" type="submit">REJOINDRE</button></div>
+          <div class="session-form__row">
+            <input id="join-code" class="code-field" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+            <button class="button button--primary" type="submit">Rejoindre</button>
+          </div>
           <p id="join-message" class="form-message" aria-live="polite"></p>
         </form>
-        <button id="show-admin-login-button" class="text-button home__admin-link" type="button">Accès organisateur</button>
-        <form id="admin-login-form" class="join-form" hidden>
-          <label for="admin-login-code">Ouvrir un tableau admin</label>
-          <input id="admin-login-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Numéro de session" required>
-          <input id="admin-login-secret" type="password" autocomplete="current-password" placeholder="Clé admin" required>
-          <button class="button button--primary" type="submit">ACCÉDER AU TABLEAU</button>
+        <div class="home__organizer">
+          <button id="create-session-button" class="text-button" type="button">Créer une session</button>
+          <button id="show-admin-login-button" class="text-button" type="button" aria-expanded="false" aria-controls="admin-login-form">Accès organisateur</button>
+        </div>
+        <form id="admin-login-form" class="session-form" hidden>
+          <label for="admin-login-code">Numéro de session</label>
+          <input id="admin-login-code" class="code-field" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
+          <label for="admin-login-secret">Clé d’accès</label>
+          <input id="admin-login-secret" type="password" autocomplete="current-password" required>
+          <button class="button button--primary" type="submit">Ouvrir le tableau</button>
           <p id="admin-login-message" class="form-message" aria-live="polite"></p>
         </form>
         <p id="home-message" class="form-message" aria-live="polite"></p>
-        <p class="home__meta">10 questions <span>•</span> 18 services <span>•</span> 3 minutes</p>
-      </div>
-      <div class="show-board" aria-hidden="true"><div class="show-board__inner"><span class="show-board__question">?</span><span class="show-board__caption">LA RÉPONSE<br>EST EN TOI</span></div></div>
-      <p class="home__disclaimer">Quiz 100 % scientifique, à environ 100 % près. Jeu interne sans valeur RH ou administrative. En session, le résultat est comptabilisé sans nom; les données sont supprimées au plus tard 30 jours après la clôture.</p>
+      </section>
+      <p class="home__disclaimer">Jeu interne sans valeur RH ou administrative. En session, les résultats sont comptabilisés sans nom et conservés au maximum 30 jours après la clôture.</p>
     </section>
 
     <section id="screen-session-created" class="screen session-screen" aria-labelledby="session-created-title" hidden>
-      <button class="text-button session-back" data-go-home>← Accueil</button>
-      <div class="session-card session-card--projection">
-        <div class="session-invite-copy">
-          <p class="kicker">SESSION CRÉÉE</p><h2 id="session-created-title">Invite le groupe</h2>
-          <p>Scannez le QR code ou saisissez ce numéro sur la page d’accueil.</p>
-          <div class="session-code" id="created-session-code"></div>
-          <p class="session-code-caption">NUMÉRO DE SESSION</p>
+      <button class="text-button back-link" type="button" data-go-home><span aria-hidden="true">←</span> Accueil</button>
+      <div class="session-invite">
+        <div>
+          <h2 id="session-created-title" tabindex="-1">Invite le groupe</h2>
+          <p class="session-invite__instruction">Pour rejoindre le quiz, scannez le QR code ou saisissez le numéro sur la page d’accueil.</p>
+          <div class="session-code-block">
+            <p class="eyebrow">Numéro de session</p>
+            <p class="session-code" id="created-session-code"></p>
+          </div>
         </div>
-        <div class="session-qr session-qr--large"><canvas id="session-qr-canvas" aria-label="QR code pour rejoindre la session"></canvas><p id="session-qr-message" class="form-message"></p></div>
-        <div class="session-created-actions">
-          <button id="open-admin-button" class="button button--primary" type="button">OUVRIR LE TABLEAU ADMIN</button>
-          <details class="admin-secret">
-            <summary>Afficher la clé admin</summary>
-            <div class="admin-secret__content"><code id="created-admin-secret"></code><button id="copy-admin-secret" class="button button--outline" type="button">COPIER LA CLÉ</button></div>
-          </details>
+        <div class="session-qr session-qr--large">
+          <canvas id="session-qr-canvas" role="img" aria-label="QR code pour rejoindre la session" hidden></canvas>
+          <p id="session-qr-message" class="form-message" aria-live="polite"></p>
         </div>
+      </div>
+      <div class="session-created-actions">
+        <button id="open-admin-button" class="button button--primary" type="button">Ouvrir le tableau de bord</button>
+        <details class="admin-secret">
+          <summary>Afficher la clé d’accès</summary>
+          <div class="admin-secret__content">
+            <code id="created-admin-secret"></code>
+            <button id="copy-admin-secret" class="button button--outline" type="button">Copier la clé</button>
+            <p id="copy-admin-status" class="form-message" aria-live="polite"></p>
+          </div>
+        </details>
       </div>
     </section>
 
     <section id="screen-admin" class="screen session-screen" aria-labelledby="admin-title" hidden>
-      <div class="admin-header"><div><p class="kicker">TABLEAU ADMIN</p><h2 id="admin-title">Résultats en direct</h2></div><button class="button button--outline" id="close-session-button" type="button">TERMINER LA SESSION</button></div>
+      <button class="text-button back-link" type="button" data-go-home><span aria-hidden="true">←</span> Accueil</button>
+      <div class="admin-header">
+        <div>
+          <h2 id="admin-title" tabindex="-1">Résultats en direct</h2>
+          <p id="admin-status" class="form-message" aria-live="polite"></p>
+        </div>
+        <button class="button button--outline" id="close-session-button" type="button">Terminer la session</button>
+      </div>
       <div class="admin-dashboard">
         <div class="admin-dashboard__results">
-          <p id="admin-status" class="form-message" aria-live="polite"></p>
-          <div class="admin-total"><strong id="admin-participant-count">0</strong><span>participant(s)</span></div>
-          <div id="admin-results" class="admin-results" aria-live="polite"></div>
-          <button class="text-button" data-go-home>← Retour à l’accueil</button>
+          <div class="admin-total"><span>Participants</span><strong id="admin-participant-count">0</strong></div>
+          <ul id="admin-results" class="admin-results" aria-label="Résultats par service" role="list"></ul>
         </div>
-        <aside class="admin-session-card" aria-label="Informations pour rejoindre la session">
-          <p class="kicker">POUR REJOINDRE</p><p class="admin-session-card__label">Numéro de session</p>
-          <div class="session-code" id="admin-session-code"></div>
-          <div class="session-qr session-qr--admin"><canvas id="admin-session-qr" aria-label="QR code pour rejoindre la session"></canvas><p id="admin-qr-message" class="form-message"></p></div>
+        <aside class="admin-session" aria-label="Informations pour rejoindre la session">
+          <p class="eyebrow">Numéro de session</p>
+          <p class="session-code" id="admin-session-code"></p>
+          <div class="session-qr session-qr--admin">
+            <canvas id="admin-session-qr" role="img" aria-label="QR code pour rejoindre la session" hidden></canvas>
+            <p id="admin-qr-message" class="form-message" aria-live="polite"></p>
+          </div>
         </aside>
       </div>
     </section>
 
     <section id="screen-quiz" class="screen quiz" aria-labelledby="question-title" hidden>
-      <div class="quiz__top"><button class="text-button" id="quit-button">← Quitter</button><span id="question-count">01 / 10</span></div>
-      <div class="progress-track" role="progressbar" aria-label="Progression du quiz" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="progress-fill"></span></div>
-      <div class="quiz__content" aria-live="polite"><p class="kicker">À TOI DE CHOISIR</p><h2 id="question-title" tabindex="-1"></h2><div id="answers" class="answers"></div></div>
-      <p id="between-message" class="quiz__message" aria-live="polite"></p>
+      <div class="quiz__top">
+        <p id="question-count">Question 1 sur 17</p>
+        <button class="text-button" id="quit-button" type="button">Quitter</button>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Questions répondues" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0"><span id="progress-fill"></span></div>
+      <h2 id="question-title" tabindex="-1" aria-describedby="question-count"></h2>
+      <div id="answers" class="answers"></div>
     </section>
 
-    <section id="screen-loading" class="screen loading" aria-live="polite" hidden><div class="loading__disc" aria-hidden="true">?</div><h2 id="loading-message">Analyse de ton profil…</h2><div class="loading__bar"><span></span></div></section>
-
     <section id="screen-result" class="screen result" aria-labelledby="result-name" hidden>
-      <div class="result__intro"><p class="kicker">LE VERDICT EST TOMBÉ</p><h2>Ton service, c’est…</h2></div>
-      <article id="certificate" class="certificate">
-        <div class="certificate__header"><span class="certificate__badge" aria-hidden="true">S</span><span>MAIRIE DE SÉNÉ<br><small>CERTIFICAT OFFICIEUX</small></span><span id="certificate-number" class="certificate__number"></span></div>
-        <div class="certificate__body"><p class="certificate__label">L’HEUREUX SERVICE EST</p><h3 id="result-name"></h3><p id="result-description" class="certificate__description"></p><blockquote id="result-catchphrase"></blockquote><p id="result-certificate-text" class="certificate__commendation"></p><div id="strengths" class="strengths"></div></div>
-        <div class="certificate__footer"><span>Décerné le <strong id="certificate-date"></strong></span><span class="certificate__signature">Le comité du quiz</span><span class="stamp" aria-label="Tampon validé">VALIDÉ</span></div>
-      </article>
-      <div class="result__actions"><button class="button button--primary" id="restart-button">REJOUER <span aria-hidden="true">↻</span></button><button class="button button--outline" id="print-button">IMPRIMER LE CERTIFICAT</button><button class="text-button" id="affinity-button" aria-expanded="false">Voir mes autres affinités ↓</button></div>
-      <div class="affinities" id="affinities" hidden aria-live="polite"></div>
-      <p id="session-submit-status" class="form-message" aria-live="polite" hidden></p>
-      <button id="retry-submit-button" class="button button--outline" type="button" hidden>RÉESSAYER L’ENVOI DU RÉSULTAT</button>
+      <div class="result__summary">
+        <article class="certificate">
+          <p class="certificate__print-only certificate__brand">Mairie de Séné</p>
+          <p class="eyebrow">Ton résultat</p>
+          <h2 id="result-name" tabindex="-1"></h2>
+          <p class="certificate__print-only certificate__date">Résultat du quiz du <time id="certificate-date"></time></p>
+        </article>
+        <section class="result-ranking" aria-labelledby="result-ranking-title">
+          <h3 id="result-ranking-title">Ton top 3</h3>
+          <ol id="result-ranking"></ol>
+        </section>
+      </div>
+      <div class="result__actions">
+        <button class="button button--primary" id="restart-button" type="button">Rejouer</button>
+        <button class="button button--outline" id="print-button" type="button">Imprimer le certificat</button>
+      </div>
+      <div class="result__submission">
+        <p id="session-submit-status" class="form-message" aria-live="polite" hidden></p>
+        <button id="retry-submit-button" class="text-button" type="button" hidden>Réessayer l’envoi</button>
+      </div>
       <p class="result__fine">Un jeu interne sans valeur RH ou administrative. Aucun nom ni réponse détaillée n’est conservé.</p>
-      <div id="confetti" class="confetti" aria-hidden="true"></div>
     </section>
   </main>
 </body>
