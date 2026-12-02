@@ -10,7 +10,7 @@
     home: $('#screen-home'), created: $('#screen-session-created'), admin: $('#screen-admin'),
     quiz: $('#screen-quiz'), result: $('#screen-result')
   };
-  const state = { index: 0, scores: emptyScores(), advanceTimer: null, result: null, session: null, admin: null, pollTimer: null, adminRequestInFlight: false };
+  const state = { index: 0, scores: emptyScores(), advanceTimer: null, result: null, session: null, joinRequest: null, admin: null, pollTimer: null, adminRequestInFlight: false };
 
   function emptyScores() { return Object.fromEntries(SERVICES.map(service => [service.id, 0])); }
   function shuffle(items, random = Math.random) {
@@ -31,6 +31,7 @@
       .sort((a, b) => b.score - a.score);
   }
   function setScreen(name) {
+    cancelJoin();
     window.clearTimeout(state.advanceTimer);
     state.advanceTimer = null;
     if (name !== 'admin') stopAdminPolling();
@@ -53,6 +54,8 @@
       return;
     }
     window.QRCode.toCanvas(canvas, window.QuizSessions.joinUrl(code), { width, margin: 2 }, error => {
+      canvas.style.removeProperty('width');
+      canvas.style.removeProperty('height');
       canvas.hidden = Boolean(error);
       message.textContent = error ? 'Le QR code ne peut pas être généré. Le numéro reste utilisable.' : '';
     });
@@ -61,10 +64,19 @@
     $('#progress-fill').style.width = `${state.index / QUESTIONS.length * 100}%`;
     $('.progress-track').setAttribute('aria-valuenow', String(state.index));
   }
+  function questionIllustrationUrl(question) {
+    return `assets/illustrations/questions/${question.illustration}.webp`;
+  }
   function renderQuestion() {
     const question = QUESTIONS[state.index];
     $('#question-count').textContent = `Question ${state.index + 1} sur ${QUESTIONS.length}`;
     $('#question-title').textContent = question.question;
+    $('#question-illustration').src = questionIllustrationUrl(question);
+    const nextQuestion = QUESTIONS[state.index + 1];
+    if (nextQuestion) {
+      const nextIllustration = new Image();
+      nextIllustration.src = questionIllustrationUrl(nextQuestion);
+    }
     updateProgress();
     const container = $('#answers');
     container.replaceChildren();
@@ -96,30 +108,81 @@
     addAnswer(state.scores, answer);
     state.index++;
     updateProgress();
+    const finished = state.index === QUESTIONS.length;
+    if (finished) renderResult(rankServices(state.scores).slice(0, 3));
     state.advanceTimer = window.setTimeout(() => {
       state.advanceTimer = null;
-      if (state.index === QUESTIONS.length) showResult();
+      if (finished) showResult();
       else renderQuestion();
     }, ANSWER_FEEDBACK_MS);
   }
   function showResult() {
-    const topThree = rankServices(state.scores).slice(0, 3);
-    state.result = topThree[0].service;
-    renderResult(topThree);
     setScreen('result');
+    celebrateResult();
     if (state.session) submitSessionResult();
   }
   function renderResult(topThree) {
+    const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date());
+    const ranking = topThree.map(({ service }) => service.name);
+    state.result = { ...topThree[0].service, date, runnersUp: ranking.slice(1) };
     $('#result-name').textContent = state.result.name;
-    const today = new Date();
-    const date = $('#certificate-date');
-    date.textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(today);
-    date.dateTime = new Intl.DateTimeFormat('sv-SE').format(today);
-    $('#result-ranking').replaceChildren(...topThree.map(({ service }) => {
+    $('#result-illustration').src = `assets/illustrations/results/${state.result.id}.webp`;
+    showMessage('#pdf-status', '');
+    $('#result-ranking').replaceChildren(...ranking.map(name => {
       const item = document.createElement('li');
-      item.textContent = service.name;
+      item.textContent = name;
       return item;
     }));
+  }
+
+  function celebrateResult() {
+    const layer = $('#result-confetti');
+    layer.replaceChildren();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+    const { width, height } = layer.getBoundingClientRect();
+    const shapes = ['', 'confetti-dot', 'confetti-ribbon'];
+
+    for (let index = 0; index < 64; index++) {
+      const direction = index % 2 === 0 ? 1 : -1;
+      const travel = direction * width * (.18 + Math.random() * .68);
+      const lift = -height * (.06 + Math.random() * .2);
+      const fall = height * (.45 + Math.random() * .42);
+      const spin = direction * (180 + Math.random() * 520);
+      const piece = document.createElement('span');
+      piece.className = shapes[index % shapes.length];
+      if (index % 5 < 2) piece.classList.add('confetti-blue');
+      piece.style.left = direction > 0 ? '12%' : '88%';
+      layer.append(piece);
+
+      const animation = piece.animate([
+        { transform: 'translate(0, 0) scale(.5)', opacity: 0 },
+        { transform: `translate(${travel * .42}px, ${lift}px) rotate(${spin * .3}deg)`, opacity: 1, offset: .24 },
+        { opacity: 1, offset: .72 },
+        { transform: `translate(${travel}px, ${fall}px) rotate(${spin}deg)`, opacity: 0 },
+      ], {
+        duration: 1450 + Math.random() * 650,
+        delay: index * 6 + Math.random() * 100,
+        fill: 'both',
+      });
+      animation.onfinish = () => piece.remove();
+    }
+  }
+
+  async function saveResultPdf() {
+    const button = $('#save-pdf-button');
+    const result = state.result;
+    if (!result || button.disabled) return;
+    button.disabled = true;
+    showMessage('#pdf-status', 'Préparation du PDF…');
+    try {
+      await window.downloadQuizCertificate(result, $('#result-illustration').src);
+      if (state.result === result) showMessage('#pdf-status', 'Téléchargement lancé.');
+    } catch (error) {
+      console.error('Certificate export failed:', error);
+      if (state.result === result) showMessage('#pdf-status', 'Le PDF n’a pas pu être enregistré. Réessaie.');
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function submitSessionResult() {
@@ -175,7 +238,7 @@
     }));
     if (payload.status === 'closed') {
       showMessage('#admin-title', 'Résultats de la session');
-      showMessage('#admin-status', 'Session terminée. Résultats disponibles pendant 30 jours après la clôture.');
+      showMessage('#admin-status', 'Session terminée.');
       $('#close-session-button').hidden = true;
     } else {
       showMessage('#admin-title', 'Résultats en direct');
@@ -243,6 +306,7 @@
   }
 
   async function createSession() {
+    cancelJoin();
     showMessage('#home-message', 'Création de la session…');
     $('#create-session-button').disabled = true;
     try {
@@ -267,22 +331,39 @@
     }
   }
 
+  function finishJoin() {
+    state.joinRequest = null;
+    $('#join-form button[type="submit"]').disabled = false;
+  }
+
+  function cancelJoin() {
+    if (!state.joinRequest) return;
+    state.joinRequest.abort();
+    finishJoin();
+    showMessage('#join-message', '');
+  }
+
   async function joinSession(event) {
     event.preventDefault();
+    if (state.joinRequest) return;
     const code = $('#join-code').value.trim();
+    const request = new AbortController();
+    state.joinRequest = request;
     const submitButton = $('#join-form button[type="submit"]');
     showMessage('#join-message', 'Vérification du numéro…');
     submitButton.disabled = true;
+    let joined;
     try {
-      const joined = await window.QuizSessions.join(code);
-      state.session = { code, sessionId: joined.sessionId, participantToken: joined.participantToken };
-      showMessage('#join-message', '');
-      startGame();
+      joined = await window.QuizSessions.join(code, request.signal);
     } catch (error) {
-      showMessage('#join-message', error.message);
+      if (!request.signal.aborted) showMessage('#join-message', error.message);
     } finally {
-      submitButton.disabled = false;
+      if (!request.signal.aborted) finishJoin();
     }
+    if (!joined || request.signal.aborted) return;
+    state.session = { code, sessionId: joined.sessionId, participantToken: joined.participantToken };
+    showMessage('#join-message', '');
+    startGame();
   }
 
   async function loginAdmin(event) {
@@ -333,6 +414,7 @@
     }
   }
   function setFormExpanded(button, form, expanded) {
+    if (form === '#join-form' && !expanded) cancelJoin();
     $(form).hidden = !expanded;
     $(button).setAttribute('aria-expanded', String(expanded));
   }
@@ -348,9 +430,9 @@
   function bindEvents() {
     $('#start-button').addEventListener('click', () => { state.session = null; startGame(); });
     $('#restart-button').addEventListener('click', startGame);
-    $('#quit-button').addEventListener('click', () => { state.session = null; setScreen('home'); });
+    $('#quit-button').addEventListener('click', goHome);
     $('.wordmark').addEventListener('click', goHome);
-    $('#print-button').addEventListener('click', () => window.print());
+    $('#save-pdf-button').addEventListener('click', saveResultPdf);
     $('#create-session-button').addEventListener('click', createSession);
     $('#show-join-button').addEventListener('click', () => {
       const expanded = $('#join-form').hidden;
@@ -361,6 +443,7 @@
       }
     });
     $('#join-form').addEventListener('submit', joinSession);
+    $('#join-code').addEventListener('input', cancelJoin);
     $('#show-admin-login-button').addEventListener('click', () => {
       const expanded = $('#admin-login-form').hidden;
       setFormExpanded('#show-admin-login-button', '#admin-login-form', expanded);
@@ -412,11 +495,6 @@
     const params = new URLSearchParams(window.location.search);
     const joinCode = params.get('session');
     const adminCode = params.get('admin');
-    if (joinCode && /^\d{6}$/.test(joinCode)) {
-      setFormExpanded('#show-join-button', '#join-form', true);
-      $('#join-code').value = joinCode;
-      $('#join-code').focus();
-    }
     if (adminCode && /^\d{6}$/.test(adminCode)) {
       const secret = sessionStorage.getItem(`quiz-admin:${adminCode}`);
       if (secret) openAdmin({ code: adminCode, secret });
@@ -425,6 +503,10 @@
         $('#admin-login-code').value = adminCode;
         $('#admin-login-secret').focus();
       }
+    } else if (joinCode && /^\d{6}$/.test(joinCode)) {
+      setFormExpanded('#show-join-button', '#join-form', true);
+      $('#join-code').value = joinCode;
+      $('#join-form').requestSubmit();
     }
   } else {
     $('#home-message').textContent = 'Les sessions de groupe sont indisponibles pour le moment.';

@@ -5,6 +5,7 @@
   window.QUIZ_QUESTIONS = [
     {
       question: "Quel logiciel métier te vend du rêve ?",
+      illustration: '01-logiciels',
       answers: [
         a("Domino", 'animation-education'),
         a("Titan", 'social'),
@@ -16,6 +17,7 @@
     },
     {
       question: "Si tu avais le choix, tu ne travaillerais que...",
+      illustration: '02-lieu-de-travail',
       answers: [
         a("En extérieur", 'animation-education', 'police-municipale', 'services-techniques'),
         a("En intérieur", 'social', 'conseil-population', 'administration'),
@@ -24,6 +26,7 @@
     },
     {
       question: "Quel est le meilleur moyen de te contacter ?",
+      illustration: '03-contact',
       answers: [
         a("WhatsApp", 'animation-education'),
         a("Sur un fixe", 'social', 'conseil-population'),
@@ -35,6 +38,7 @@
     },
     {
       question: "Côté vestimentaire, tu privilégies plutôt un style...",
+      illustration: '04-tenue',
       answers: [
         a("Décontracté : jogging et sweat", 'animation-education'),
         a("Blouse et pantalon large", 'social'),
@@ -46,6 +50,7 @@
     },
     {
       question: "Dans quelles chaussures te sens-tu le plus à l’aise ?",
+      illustration: '05-chaussures',
       answers: [
         a("Des baskets", 'animation-education'),
         a("Des crocs", 'social'),
@@ -56,6 +61,7 @@
     },
     {
       question: "Avec qui préfères-tu passer ta journée ?",
+      illustration: '06-compagnie',
       answers: [
         a("Des enfants", 'animation-education'),
         a("Des personnes âgées", 'social'),
@@ -67,6 +73,7 @@
     },
     {
       question: "Comment réagis-tu en cas de situation conflictuelle ?",
+      illustration: '07-desaccord',
       answers: [
         a("Tu pars bouder dans ton coin", 'animation-education'),
         a("Calme façon passif agressif", 'social', 'conseil-population'),
@@ -78,6 +85,7 @@
     },
     {
       question: "Lequel de ces objets emporterais-tu sur une île déserte ?",
+      illustration: '08-ile-deserte',
       answers: [
         a("Un Posca pailleté", 'animation-education'),
         a("Un pèse-personne à roulettes", 'social'),
@@ -90,6 +98,7 @@
     },
     {
       question: "Avec quel véhicule pars tu en vacances ?",
+      illustration: '09-vacances',
       answers: [
         a("Un minibus", 'animation-education', 'conseil-population'),
         a("Un minibus PMR", 'social'),
@@ -100,6 +109,7 @@
     },
     {
       question: "Tu es plutôt...",
+      illustration: '10-rythme',
       answers: [
         a("No limit", 'animation-education'),
         a("De la journée", 'social', 'conseil-population', 'administration'),
@@ -109,6 +119,7 @@
     },
     {
       question: "Quel est ton repas favori ?",
+      illustration: '11-repas',
       answers: [
         a("Le goûter", 'animation-education'),
         a("Le souper", 'social'),
@@ -120,6 +131,7 @@
     },
     {
       question: "Pendant votre pause déjeuner, vous préférez...",
+      illustration: '12-pause-dejeuner',
       answers: [
         a("Faire un jeu de société... et commérer", 'animation-education'),
         a("Regarder les infos... et commérer", 'social'),
@@ -131,6 +143,7 @@
     },
     {
       question: "Si tu étais un animal ?",
+      illustration: '13-animaux',
       answers: [
         a("Une loutre", 'animation-education'),
         a("Un berger australien", 'social'),
@@ -143,6 +156,7 @@
     },
     {
       question: "Tu préfères être",
+      illustration: '14-mouvement',
       answers: [
         a("En mouvement", 'animation-education', 'social'),
         a("En voiture", 'police-municipale'),
@@ -153,6 +167,7 @@
     },
     {
       question: "Quel est ton rapport à la règle ?",
+      illustration: '15-regle',
       answers: [
         a("Tu fais preuve de souplesse", 'animation-education', 'social'),
         a("Tu aimes rappeler aux autres qu’elle existe", 'police-municipale', 'conseil-population'),
@@ -162,6 +177,7 @@
     },
     {
       question: "La transversalité, ça t’inspire quoi ?",
+      illustration: '16-transversalite',
       answers: [
         a("Seul on va plus vite, ensemble on va plus loin", 'animation-education'),
         a("La débrouille, l'entraide", 'social'),
@@ -173,6 +189,7 @@
     },
     {
       question: "Quel proverbe guide ta vie ?",
+      illustration: '17-proverbe',
       answers: [
         a("“Trop bon trop con”", 'animation-education'),
         a("\"L'espoir fait vivre\"", 'social'),

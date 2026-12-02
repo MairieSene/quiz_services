@@ -6,12 +6,14 @@
   <meta name="theme-color" content="#f6f5f0">
   <meta name="description" content="Quel service de la mairie de Séné te correspond ? Un quiz interne en 17 questions.">
   <title>Quel service te correspond ? — Mairie de Séné</title>
+  <link rel="preload" href="assets/fonts/fraunces-750-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script defer src="js/vendor/qrcode.min.js"></script>
   <script defer src="js/services.js"></script>
   <script defer src="js/questions.js"></script>
   <script defer src="js/supabase-config.js"></script>
   <script defer src="js/sessions.js"></script>
+  <script defer src="js/certificate.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -54,7 +56,6 @@
         </form>
         <p id="home-message" class="form-message" aria-live="polite"></p>
       </section>
-      <p class="home__disclaimer">Jeu interne sans valeur RH ou administrative. En session, les résultats sont comptabilisés sans nom et conservés au maximum 30 jours après la clôture.</p>
     </section>
 
     <section id="screen-session-created" class="screen session-screen" aria-labelledby="session-created-title" hidden>
@@ -117,17 +118,24 @@
         <button class="text-button" id="quit-button" type="button">Quitter</button>
       </div>
       <div class="progress-track" role="progressbar" aria-label="Questions répondues" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0"><span id="progress-fill"></span></div>
-      <h2 id="question-title" tabindex="-1" aria-describedby="question-count"></h2>
+      <div class="quiz__prompt">
+        <h2 id="question-title" tabindex="-1" aria-describedby="question-count"></h2>
+        <img id="question-illustration" class="quiz__illustration" width="480" height="480" alt="" decoding="async">
+      </div>
       <div id="answers" class="answers"></div>
     </section>
 
     <section id="screen-result" class="screen result" aria-labelledby="result-name" hidden>
+      <div id="result-confetti" class="result-confetti" aria-hidden="true"></div>
       <div class="result__summary">
         <article class="certificate">
-          <p class="certificate__print-only certificate__brand">Mairie de Séné</p>
-          <p class="eyebrow">Ton résultat</p>
-          <h2 id="result-name" tabindex="-1"></h2>
-          <p class="certificate__print-only certificate__date">Résultat du quiz du <time id="certificate-date"></time></p>
+          <div class="certificate__portrait">
+            <img id="result-illustration" class="certificate__illustration" width="640" height="640" alt="" decoding="async">
+          </div>
+          <div class="certificate__heading">
+            <p class="eyebrow">Ton résultat</p>
+            <h2 id="result-name" tabindex="-1"></h2>
+          </div>
         </article>
         <section class="result-ranking" aria-labelledby="result-ranking-title">
           <h3 id="result-ranking-title">Ton top 3</h3>
@@ -136,13 +144,13 @@
       </div>
       <div class="result__actions">
         <button class="button button--primary" id="restart-button" type="button">Rejouer</button>
-        <button class="button button--outline" id="print-button" type="button">Imprimer le certificat</button>
+        <button class="button button--outline" id="save-pdf-button" type="button">Enregistrer en PDF</button>
       </div>
+      <p id="pdf-status" class="form-message" role="status"></p>
       <div class="result__submission">
         <p id="session-submit-status" class="form-message" aria-live="polite" hidden></p>
         <button id="retry-submit-button" class="text-button" type="button" hidden>Réessayer l’envoi</button>
       </div>
-      <p class="result__fine">Un jeu interne sans valeur RH ou administrative. Aucun nom ni réponse détaillée n’est conservé.</p>
     </section>
   </main>
 </body>
