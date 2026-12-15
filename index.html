@@ -58,6 +58,15 @@
       </section>
     </section>
 
+    <section id="screen-session-waiting" class="screen session-screen session-waiting" aria-labelledby="session-waiting-title" hidden>
+      <div class="session-waiting__card">
+        <p class="eyebrow">Session <span id="waiting-session-code"></span></p>
+        <h2 id="session-waiting-title" tabindex="-1">Attendez le signal pour commencer</h2>
+        <p id="waiting-session-status" class="form-message" role="status"></p>
+        <button id="start-session-button" class="button button--primary" type="button" hidden>Démarrer le quiz</button>
+      </div>
+    </section>
+
     <section id="screen-session-created" class="screen session-screen" aria-labelledby="session-created-title" hidden>
       <button class="text-button back-link" type="button" data-go-home><span aria-hidden="true">←</span> Accueil</button>
       <div class="session-invite">
@@ -88,29 +97,59 @@
     </section>
 
     <section id="screen-admin" class="screen session-screen" aria-labelledby="admin-title" hidden>
-      <button class="text-button back-link" type="button" data-go-home><span aria-hidden="true">←</span> Accueil</button>
       <div class="admin-header">
         <div>
           <h2 id="admin-title" tabindex="-1">Résultats en direct</h2>
           <p id="admin-status" class="form-message" aria-live="polite"></p>
         </div>
-        <button class="button button--outline" id="close-session-button" type="button">Terminer la session</button>
-      </div>
-      <div class="admin-dashboard">
-        <div class="admin-dashboard__results">
-          <div class="admin-total"><span>Participants</span><strong id="admin-participant-count">0</strong></div>
-          <ul id="admin-results" class="admin-results" aria-label="Résultats par service" role="list"></ul>
-        </div>
-        <aside class="admin-session" aria-label="Informations pour rejoindre la session">
-          <p class="eyebrow">Numéro de session</p>
-          <p class="session-code" id="admin-session-code"></p>
-          <div class="session-qr session-qr--admin">
-            <canvas id="admin-session-qr" role="img" aria-label="QR code pour rejoindre la session" hidden></canvas>
-            <p id="admin-qr-message" class="form-message" aria-live="polite"></p>
+        <div class="admin-actions">
+          <div id="admin-views" class="admin-views" role="group" aria-label="Affichage des résultats">
+            <button type="button" data-admin-view="questions" aria-controls="admin-view-questions" aria-pressed="true">Par question</button>
+            <button type="button" data-admin-view="services" aria-controls="admin-view-services" aria-pressed="false">Par service</button>
           </div>
-        </aside>
+          <details class="admin-session">
+            <summary class="button button--outline">Session <strong id="admin-session-code"></strong></summary>
+            <div class="session-qr session-qr--admin">
+              <canvas id="admin-session-qr" role="img" aria-label="QR code pour rejoindre la session" hidden></canvas>
+              <p id="admin-qr-message" class="form-message" aria-live="polite"></p>
+            </div>
+          </details>
+          <button class="button button--outline" id="close-session-button" type="button">Terminer la session</button>
+        </div>
+      </div>
+      <section id="admin-guided" class="admin-guided" aria-labelledby="admin-guided-title" hidden>
+        <div class="admin-guided__header">
+          <div>
+            <p id="admin-guided-step" class="eyebrow"></p>
+            <h3 id="admin-guided-title"></h3>
+            <p id="admin-guided-count" class="admin-guided__count"></p>
+          </div>
+          <button id="admin-guided-advance" class="button button--primary" type="button"></button>
+        </div>
+        <ul id="admin-guided-answers" class="admin-guided__answers" aria-label="Réponses à la question" role="list" hidden></ul>
+      </section>
+      <div id="admin-view-questions">
+        <p id="admin-questions-message" class="form-message"></p>
+        <ol id="admin-questions" class="admin-questions" aria-label="Réponses par question" role="list"></ol>
+      </div>
+      <div id="admin-view-services" hidden>
+        <div class="admin-total"><span id="admin-participant-label">Participants ayant terminé</span><strong id="admin-participant-count">0</strong></div>
+        <ul id="admin-results" class="admin-results" aria-label="Résultats par service" role="list"></ul>
       </div>
     </section>
+
+    <template id="admin-question-template">
+      <li class="admin-question is-unanswered">
+        <h3><span class="admin-question__number"></span><span class="admin-question__prompt"></span></h3>
+        <ul class="admin-question__answers" role="list"></ul>
+      </li>
+    </template>
+    <template id="admin-answer-template">
+      <li class="admin-answer">
+        <span class="admin-answer__letters"></span>
+        <strong class="admin-answer__count"></strong>
+      </li>
+    </template>
 
     <section id="screen-quiz" class="screen quiz" aria-labelledby="question-title" hidden>
       <div class="quiz__top">
@@ -123,6 +162,7 @@
         <img id="question-illustration" class="quiz__illustration" width="480" height="480" alt="" decoding="async" hidden>
       </div>
       <div id="answers" class="answers"></div>
+      <p id="guided-player-status" class="form-message guided-player-status" role="status"></p>
     </section>
 
     <section id="screen-result" class="screen result" aria-labelledby="result-name" hidden>

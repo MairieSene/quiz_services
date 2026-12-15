@@ -7,6 +7,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (!await rateLimit(req, 'create', 6, 3600)) return json({ error: 'Trop de sessions créées depuis cette connexion. Réessaie plus tard.' }, 429);
+    const body = await req.json().catch(() => null);
     const adminSecret = randomToken(32);
     const adminSecretHash = await sha256(adminSecret);
 
@@ -15,7 +16,7 @@ Deno.serve(async (req: Request) => {
       const response = await rest('quiz_sessions?select=id,code,expires_at', {
         method: 'POST',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ code, admin_secret_hash: adminSecretHash }),
+        body: JSON.stringify({ code, admin_secret_hash: adminSecretHash, guided_phase: body?.guided === true ? 'waiting' : null }),
       });
       if (response.ok) {
         const [session] = await response.json();

@@ -23,7 +23,11 @@
       throw new Error('Connexion impossible. Vérifie ta connexion internet puis réessaie.');
     }
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || 'La demande n’a pas abouti. Réessaie dans un instant.');
+    if (!response.ok) {
+      const error = new Error(payload.error || 'La demande n’a pas abouti. Réessaie dans un instant.');
+      error.status = response.status;
+      throw error;
+    }
     return payload;
   }
 
@@ -37,10 +41,18 @@
 
   window.QuizSessions = Object.freeze({
     configured,
-    create: () => call('create-session', {}),
-    join: (code, signal) => call('join-session', { code }, signal),
-    submit: (sessionId, participantToken, serviceId) => call('submit-result', { sessionId, participantToken, serviceId }),
-    results: (code, adminSecret) => call('admin-results', { code, adminSecret }),
+    create: () => call('create-session', { guided: true }),
+    join: (code, participantToken, signal) => call('join-session', { code, participantToken, guided: true }, signal),
+    gameState: ({ sessionId, participantToken }) => call('guided-quiz', { action: 'state', sessionId, participantToken }, AbortSignal.timeout(8_000)),
+    gameVote: ({ sessionId, participantToken }, questionNumber, letters) => call('guided-quiz', {
+      action: 'vote', sessionId, participantToken, questionNumber, letters,
+    }, AbortSignal.timeout(8_000)),
+    advance: ({ code, secret }, { phase, questionNumber }) => call('guided-quiz', {
+      action: 'advance', code, adminSecret: secret, phase, questionNumber,
+    }, AbortSignal.timeout(8_000)),
+    vote: (sessionId, participantToken, answers) => call('submit-result', { sessionId, participantToken, answers }, AbortSignal.timeout(10_000)),
+    submit: (sessionId, participantToken, serviceId, answers) => call('submit-result', { sessionId, participantToken, serviceId, answers }, AbortSignal.timeout(10_000)),
+    results: (code, adminSecret) => call('admin-results', { code, adminSecret }, AbortSignal.timeout(10_000)),
     close: (code, adminSecret) => call('close-session', { code, adminSecret }),
     joinUrl
   });

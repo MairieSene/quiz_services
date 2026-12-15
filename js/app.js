@@ -3,24 +3,27 @@
 
   const QUESTIONS = window.QUIZ_QUESTIONS;
   const SERVICES = window.QUIZ_SERVICES;
-  const ADMIN_REFRESH_DELAY_MS = 10_000;
+  const SESSION_REFRESH_DELAY_MS = 10_000;
   const ANSWER_FEEDBACK_MS = 230;
   const $ = selector => document.querySelector(selector);
   const screens = {
-    home: $('#screen-home'), created: $('#screen-session-created'), admin: $('#screen-admin'),
+    home: $('#screen-home'), waiting: $('#screen-session-waiting'),
+    created: $('#screen-session-created'), admin: $('#screen-admin'),
     quiz: $('#screen-quiz'), result: $('#screen-result')
   };
   const state = {
-    questions: [],
     index: 0,
     scores: emptyScores(),
+    answerChoices: {},
     advanceTimer: null,
     result: null,
     session: null,
     joinRequest: null,
     admin: null,
     pollTimer: null,
-    adminRequestInFlight: false,
+    adminRefresh: null,
+    adminQuestions: null,
+    playerTimer: null,
   };
 
   function emptyScores() { return Object.fromEntries(SERVICES.map(service => [service.id, 0])); }
@@ -72,21 +75,21 @@
     });
   }
   function updateProgress() {
-    $('#progress-fill').style.width = `${state.index / state.questions.length * 100}%`;
+    $('#progress-fill').style.width = `${state.index / QUESTIONS.length * 100}%`;
     $('.progress-track').setAttribute('aria-valuenow', String(state.index));
   }
   function questionIllustrationUrl(question) {
     return `assets/illustrations/questions/${question.illustration}.webp`;
   }
   function renderQuestion() {
-    const question = state.questions[state.index];
-    $('#question-count').textContent = `Question ${state.index + 1} sur ${state.questions.length}`;
+    const question = QUESTIONS[state.index];
+    $('#question-count').textContent = `Question ${state.index + 1} sur ${QUESTIONS.length}`;
     $('#question-title').textContent = question.question;
     const illustration = $('#question-illustration');
     illustration.hidden = !question.illustration;
     if (question.illustration) illustration.src = questionIllustrationUrl(question);
     else illustration.removeAttribute('src');
-    const nextQuestion = state.questions[state.index + 1];
+    const nextQuestion = QUESTIONS[state.index + 1];
     if (nextQuestion?.illustration) {
       const nextIllustration = new Image();
       nextIllustration.src = questionIllustrationUrl(nextQuestion);
@@ -106,24 +109,33 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
   function startGame() {
-    state.questions = shuffle(QUESTIONS);
     state.index = 0;
     state.scores = emptyScores();
+    state.answerChoices = {};
     state.result = null;
     $('#restart-button').hidden = Boolean(state.session);
     $('#session-submit-status').hidden = true;
     $('#retry-submit-button').hidden = true;
+    showMessage('#guided-player-status', '');
     setScreen('quiz');
     renderQuestion();
   }
   function handleAnswer(answer, selectedButton) {
+    if (state.session?.guided) {
+      submitGuidedVote(state.session, answer, selectedButton);
+      return;
+    }
     if (state.advanceTimer !== null) return;
     $('#answers').querySelectorAll('button').forEach(button => { button.disabled = true; });
     selectedButton.classList.add('is-selected');
     addAnswer(state.scores, answer);
     state.index++;
     updateProgress();
-    const finished = state.index === state.questions.length;
+    const finished = state.index === QUESTIONS.length;
+    if (state.session) {
+      state.answerChoices[state.index] = answer.letters;
+      if (!finished) sendLiveAnswer(state.session, state.index, answer.letters);
+    }
     if (finished) renderResult(rankServices(state.scores).slice(0, 3));
     state.advanceTimer = window.setTimeout(() => {
       state.advanceTimer = null;
@@ -134,7 +146,117 @@
   function showResult() {
     setScreen('result');
     celebrateResult();
-    if (state.session) submitSessionResult();
+    if (state.session && !state.session.guided) submitSessionResult();
+  }
+
+  function showWaiting(title, message = '', classic = false) {
+    showMessage('#session-waiting-title', title);
+    showMessage('#waiting-session-status', message);
+    $('#start-session-button').hidden = !classic;
+    if (screens.waiting.hidden) setScreen('waiting');
+  }
+
+  function stopPlayerPolling() {
+    window.clearTimeout(state.playerTimer);
+    state.playerTimer = null;
+  }
+
+  function renderGuidedPlayer(session, game) {
+    const previous = session.game;
+    const newQuestion = previous?.questionNumber !== game.questionNumber;
+    if (newQuestion) session.voteError = '';
+    session.game = { ...game, answered: game.answered || (!newQuestion && previous?.answered) };
+
+    if (game.phase === 'waiting') {
+      showWaiting('Attendez le signal pour commencer');
+      return;
+    }
+    if (game.phase === 'cancelled' || game.phase === 'finished') {
+      stopPlayerPolling();
+      if (game.ranking?.length) {
+        const topThree = game.ranking.slice(0, 3).map(id => ({ service: SERVICES.find(service => service.id === id) }));
+        $('#restart-button').hidden = true;
+        $('#session-submit-status').hidden = true;
+        $('#retry-submit-button').hidden = true;
+        renderResult(topThree);
+        showResult();
+      } else {
+        showWaiting(game.phase === 'cancelled' ? 'La partie est terminée' : 'Quiz terminé',
+          game.phase === 'finished' ? 'Aucune réponse enregistrée pour cette partie.' : '');
+      }
+      return;
+    }
+
+    if (newQuestion || screens.quiz.hidden) {
+      state.index = game.questionNumber - 1;
+      state.result = null;
+      setScreen('quiz');
+      renderQuestion();
+    }
+    updateGuidedPlayerControls(session);
+  }
+
+  function updateGuidedPlayerControls(session) {
+    const { phase, questionNumber, answered } = session.game;
+    const pending = session.sendingQuestion === questionNumber;
+    $('#answers').querySelectorAll('button').forEach(button => { button.disabled = phase !== 'open' || answered || pending; });
+    let message = session.voteError || '';
+    if (phase === 'revealed') message = 'Question terminée. Attendez la suite.';
+    else if (answered) message = 'Réponse enregistrée. Attendez la suite.';
+    else if (pending) message = 'Envoi de la réponse…';
+    showMessage('#guided-player-status', message);
+  }
+
+  function canPollPlayer(session) {
+    return session?.guided && session === state.session && document.visibilityState !== 'hidden'
+      && !['finished', 'cancelled'].includes(session.game?.phase);
+  }
+
+  function schedulePlayerPoll(session) {
+    if (session !== state.session) return;
+    stopPlayerPolling();
+    if (canPollPlayer(session)) state.playerTimer = window.setTimeout(() => pollGuidedPlayer(session), SESSION_REFRESH_DELAY_MS);
+  }
+
+  async function pollGuidedPlayer(session = state.session) {
+    if (!canPollPlayer(session) || session.polling) return;
+    session.polling = true;
+    try {
+      const game = await window.QuizSessions.gameState(session);
+      if (session === state.session) renderGuidedPlayer(session, game);
+    } catch (error) {
+      if (session !== state.session) return;
+      if (error.status === 401) {
+        session.game = { phase: 'cancelled' };
+        showWaiting('Connexion à la partie perdue', error.message);
+      } else {
+        showMessage(screens.waiting.hidden ? '#guided-player-status' : '#waiting-session-status', error.message);
+      }
+    } finally {
+      session.polling = false;
+      schedulePlayerPoll(session);
+    }
+  }
+
+  async function submitGuidedVote(session, answer, button) {
+    const { phase, questionNumber, answered } = session.game;
+    if (phase !== 'open' || answered || session.sendingQuestion === questionNumber) return;
+    session.sendingQuestion = questionNumber;
+    session.voteError = '';
+    button.classList.add('is-selected');
+    updateGuidedPlayerControls(session);
+    try {
+      await window.QuizSessions.gameVote(session, questionNumber, answer.letters);
+      if (session.game.questionNumber === questionNumber) session.game.answered = true;
+    } catch (error) {
+      if (session.game.questionNumber === questionNumber) {
+        session.voteError = error.message;
+        button.classList.remove('is-selected');
+      }
+    } finally {
+      if (session.sendingQuestion === questionNumber) session.sendingQuestion = null;
+      if (session === state.session && !screens.quiz.hidden && session.game.questionNumber === questionNumber) updateGuidedPlayerControls(session);
+    }
   }
   function renderResult(topThree) {
     const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date());
@@ -209,6 +331,17 @@
     }
   }
 
+  async function sendLiveAnswer(session, questionNumber, letters) {
+    session.pendingAnswers[questionNumber] = letters;
+    const answers = { ...session.pendingAnswers };
+    try {
+      await window.QuizSessions.vote(session.sessionId, session.participantToken, answers);
+      for (const number of Object.keys(answers)) delete session.pendingAnswers[number];
+    } catch {
+      // Le prochain envoi reprend les réponses en attente. L’envoi final reprend tout le quiz.
+    }
+  }
+
   async function submitSessionResult() {
     const status = $('#session-submit-status');
     const retry = $('#retry-submit-button');
@@ -216,7 +349,7 @@
     status.textContent = 'Envoi du résultat…';
     retry.hidden = true;
     try {
-      await window.QuizSessions.submit(state.session.sessionId, state.session.participantToken, state.result.id);
+      await window.QuizSessions.submit(state.session.sessionId, state.session.participantToken, state.result.id, state.answerChoices);
       status.textContent = 'Résultat envoyé à l’organisateur.';
     } catch (error) {
       status.textContent = error.message;
@@ -235,9 +368,102 @@
     state.pollTimer = null;
   }
 
-  function renderAdminResults(payload) {
+  function setAdminView(view) {
+    document.querySelectorAll('[data-admin-view]').forEach(button => {
+      const selected = button.dataset.adminView === view;
+      button.setAttribute('aria-pressed', String(selected));
+      $(`#${button.getAttribute('aria-controls')}`).hidden = !selected;
+    });
+  }
+
+  function adminLetter(letter) {
+    const badge = document.createElement('span');
+    badge.className = 'admin-letter';
+    badge.dataset.letter = letter;
+    badge.textContent = letter;
+    return badge;
+  }
+
+  function buildAdminQuestions() {
+    const questionTemplate = $('#admin-question-template').content.firstElementChild;
+    const answerTemplate = $('#admin-answer-template').content.firstElementChild;
+    const list = $('#admin-questions');
+    return QUESTIONS.map(({ question, answers }, index) => {
+      const card = questionTemplate.cloneNode(true);
+      const heading = card.querySelector('h3');
+      const rows = card.querySelector('.admin-question__answers');
+      const waitingLabel = `Question ${index + 1} en attente de réponse`;
+      heading.setAttribute('aria-label', waitingLabel);
+      heading.querySelector('.admin-question__number').textContent = `${index + 1}. `;
+      heading.querySelector('.admin-question__prompt').textContent = question;
+      list.append(card);
+      return {
+        card,
+        heading,
+        waitingLabel,
+        rows: answers.map(({ letters }) => {
+          const row = answerTemplate.cloneNode(true);
+          row.dataset.letter = letters[0];
+          const label = row.querySelector('.admin-answer__letters');
+          label.setAttribute('aria-hidden', 'true');
+          label.append(...[...letters].map(adminLetter));
+          rows.append(row);
+          return {
+            letters,
+            row,
+            count: 0,
+            value: row.querySelector('.admin-answer__count'),
+          };
+        }),
+      };
+    });
+  }
+
+  function renderAdminQuestions(answerTotals, finished) {
+    const available = Array.isArray(answerTotals);
+    $('#admin-questions').hidden = !available;
+    if (!available) {
+      showMessage('#admin-questions-message', 'Les réponses par question ne sont pas encore disponibles pour cette session.');
+      return;
+    }
+
+    const counts = new Map(answerTotals.map(({ questionNumber, letters, count }) => [`${questionNumber}:${letters}`, Number(count) || 0]));
+    const animate = state.adminQuestions && !screens.admin.hidden && !$('#admin-view-questions').hidden
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && Element.prototype.animate;
+    state.adminQuestions ??= buildAdminQuestions();
+    const questionTotals = state.adminQuestions.map(({ card, heading, waitingLabel, rows }, index) => {
+      let total = 0;
+      for (const answer of rows) {
+        const { letters, row, value } = answer;
+        const count = counts.get(`${index + 1}:${letters}`) || 0;
+        total += count;
+        if (value.textContent === String(count)) continue;
+        value.textContent = count;
+        row.setAttribute('aria-label', `${[...letters].join(' / ')} · ${count} ${count === 1 ? 'réponse' : 'réponses'}`);
+        row.classList.toggle('has-votes', count > 0);
+        if (animate && count > answer.count) {
+          value.animate([
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.35)', offset: .35 },
+            { transform: 'scale(1)' },
+          ], { duration: 500, easing: 'ease-out' });
+        }
+        answer.count = count;
+      }
+      card.classList.toggle('is-unanswered', total === 0);
+      if (total > 0) heading.removeAttribute('aria-label');
+      else if (!heading.hasAttribute('aria-label')) heading.setAttribute('aria-label', waitingLabel);
+      return total;
+    });
+    showMessage('#admin-questions-message', finished > questionTotals.at(-1)
+      ? 'Les participations enregistrées avec l’ancienne version du quiz figurent dans les résultats par service.'
+      : '');
+  }
+
+  function renderServiceResults(payload) {
     const region = $('#admin-results');
     const total = Number(payload.total) || 0;
+    showMessage('#admin-participant-label', payload.game ? 'Participants avec un résultat' : 'Participants ayant terminé');
     $('#admin-participant-count').textContent = String(total);
     const resultMap = new Map((payload.results || []).map(item => [item.serviceId, Number(item.count) || 0]));
     const legacyWithResults = Object.entries(window.QUIZ_LEGACY_SERVICE_LABELS)
@@ -251,7 +477,12 @@
       const bar = document.createElement('div');
       const fill = document.createElement('span');
       row.className = 'admin-result';
-      name.textContent = service.name;
+      name.className = 'admin-result__name';
+      if (service.letter) {
+        row.dataset.letter = service.letter;
+        name.append(adminLetter(service.letter));
+      }
+      name.append(service.name);
       value.textContent = String(count);
       bar.className = 'admin-result__bar';
       bar.setAttribute('aria-hidden', 'true');
@@ -260,53 +491,160 @@
       row.append(name, bar, value);
       return row;
     }));
+  }
+
+  function renderGuidedAdmin(payload) {
+    const game = payload.game;
+    const previous = state.admin.game;
+    state.admin.game = game;
+    const finished = game.phase === 'finished';
+    const cancelled = game.phase === 'cancelled';
+    const waiting = game.phase === 'waiting';
+    const revealed = game.phase === 'revealed';
+    const question = QUESTIONS[game.questionNumber - 1];
+
+    $('#admin-views').hidden = true;
+    $('#admin-view-questions').hidden = true;
+    $('#admin-view-services').hidden = !finished;
+    $('#admin-guided').hidden = finished || cancelled;
+    $('#close-session-button').hidden = finished || cancelled;
+    showMessage('#close-session-button', 'Interrompre la partie');
+    state.admin.closed = finished || cancelled;
+    if (finished || cancelled) {
+      showMessage('#admin-title', finished ? 'Résultats de la partie' : 'Partie interrompue');
+      showMessage('#admin-status', '');
+      if (finished) renderServiceResults(payload);
+      return;
+    }
+
+    const advance = $('#admin-guided-advance');
+    advance.disabled = Boolean(state.admin.advancing);
+    showMessage('#admin-title', 'Quiz en groupe');
+    showMessage('#admin-status', waiting ? 'En attente du départ' : 'Partie en cours');
+    showMessage('#admin-guided-step', waiting ? '' : `Question ${game.questionNumber} sur ${QUESTIONS.length}`);
+    showMessage('#admin-guided-title', waiting ? 'Salle d’attente' : question.question);
+    showMessage('#admin-guided-count', waiting
+      ? `${game.connected} ${game.connected > 1 ? 'personnes connectées' : 'personne connectée'}`
+      : `${game.answered} ${game.answered > 1 ? 'réponses enregistrées' : 'réponse enregistrée'}`);
+    showMessage('#admin-guided-advance', waiting ? 'Démarrer le quiz' : !revealed ? 'Clore la question'
+      : game.questionNumber === QUESTIONS.length ? 'Afficher les résultats' : 'Question suivante');
+
+    const answers = $('#admin-guided-answers');
+    answers.hidden = waiting;
+    if (waiting || (previous?.phase === game.phase && previous.questionNumber === game.questionNumber)) return;
+    const counts = new Map(payload.answerTotals.map(({ letters, count }) => [letters, count]));
+    answers.replaceChildren(...question.answers.map(answer => {
+      const item = document.createElement('li');
+      item.className = 'admin-guided__answer';
+      const text = document.createElement('span');
+      text.className = 'admin-guided__answer-text';
+      text.textContent = answer.text;
+      const letters = document.createElement('span');
+      letters.className = 'admin-guided__letters';
+      letters.append(...[...answer.letters].map(adminLetter));
+      const value = document.createElement('strong');
+      if (revealed) {
+        value.textContent = counts.get(answer.letters) || 0;
+        item.classList.add('is-revealed');
+      } else {
+        item.classList.add('is-masked');
+        item.setAttribute('aria-label', 'Réponse masquée');
+        text.setAttribute('aria-hidden', 'true');
+        letters.hidden = true;
+        value.textContent = '–';
+        value.setAttribute('aria-hidden', 'true');
+      }
+      item.append(letters, text, value);
+      return item;
+    }));
+  }
+
+  function renderAdminResults(payload) {
+    if (payload.game) {
+      renderGuidedAdmin(payload);
+      return;
+    }
+    renderServiceResults(payload);
+    renderAdminQuestions(payload.answerTotals, payload.total);
     if (payload.status === 'closed') {
+      state.admin.closed = true;
       showMessage('#admin-title', 'Résultats de la session');
       showMessage('#admin-status', 'Session terminée.');
       $('#close-session-button').hidden = true;
     } else {
       showMessage('#admin-title', 'Résultats en direct');
-      showMessage('#admin-status', 'Mise à jour toutes les 10 secondes.');
+      showMessage('#admin-status', `Mise à jour toutes les ${SESSION_REFRESH_DELAY_MS / 1000} secondes.`);
     }
   }
 
-  async function refreshAdminResults() {
-    if (!state.admin || state.adminRequestInFlight || document.visibilityState === 'hidden') return null;
-    state.adminRequestInFlight = true;
-    try {
-      const payload = await window.QuizSessions.results(state.admin.code, state.admin.secret);
-      renderAdminResults(payload);
-      if (payload.status === 'closed') {
-        stopAdminPolling();
-        return 'closed';
-      }
-      return 'active';
-    } catch (error) {
-      $('#admin-status').textContent = error.message;
-      return 'active';
-    } finally {
-      state.adminRequestInFlight = false;
-    }
+  function refreshAdminResults(admin) {
+    if (!admin || admin !== state.admin || admin.closed || screens.admin.hidden || document.visibilityState === 'hidden') return;
+    if (state.adminRefresh) return state.adminRefresh;
+    const request = window.QuizSessions.results(admin.code, admin.secret)
+      .then(payload => {
+        if (state.admin === admin) renderAdminResults(payload);
+      })
+      .catch(error => {
+        if (state.admin === admin) showMessage('#admin-status', error.message);
+      })
+      .finally(() => {
+        if (state.adminRefresh === request) state.adminRefresh = null;
+      });
+    state.adminRefresh = request;
+    return request;
+  }
+
+  async function updateAdmin(admin = state.admin) {
+    await refreshAdminResults(admin);
+    if (state.admin === admin) scheduleAdminRefresh();
   }
 
   function scheduleAdminRefresh() {
     stopAdminPolling();
-    if (!state.admin || document.visibilityState === 'hidden') return;
-    state.pollTimer = window.setTimeout(async () => {
-      state.pollTimer = null;
-      if (!state.admin) return;
-      if (document.visibilityState === 'hidden') return;
-      const status = await refreshAdminResults();
-      if (state.admin && status !== 'closed') scheduleAdminRefresh();
-    }, ADMIN_REFRESH_DELAY_MS);
+    const admin = state.admin;
+    if (!admin || admin.closed || screens.admin.hidden || document.visibilityState === 'hidden') return;
+    if (!admin.advancing) state.pollTimer = window.setTimeout(() => updateAdmin(admin), SESSION_REFRESH_DELAY_MS);
+  }
+
+  async function advanceGuidedAdmin() {
+    const admin = state.admin;
+    if (!admin?.game || admin.closed || admin.advancing) return;
+    const game = admin.game;
+    const button = $('#admin-guided-advance');
+    admin.advancing = true;
+    button.disabled = true;
+    stopAdminPolling();
+    let message = '';
+    try {
+      await window.QuizSessions.advance(admin, game);
+    } catch (error) {
+      message = error.message;
+    } finally {
+      await state.adminRefresh;
+      admin.advancing = false;
+      if (state.admin === admin) {
+        await updateAdmin(admin);
+        button.disabled = false;
+        if (message) showMessage('#admin-status', message);
+      }
+    }
   }
 
   function openAdmin(admin, initialPayload = null) {
     stopAdminPolling();
     state.admin = admin;
+    state.adminRefresh = null;
+    state.adminQuestions = null;
+    $('#admin-questions').replaceChildren();
+    showMessage('#admin-questions-message', '');
+    $('#admin-views').hidden = false;
+    $('#admin-guided').hidden = true;
+    setAdminView('questions');
     $('#admin-session-code').textContent = admin.code;
-    renderSessionQr('#admin-session-qr', '#admin-qr-message', admin.code, 360);
+    $('#admin-session-code').closest('details').open = false;
+    renderSessionQr('#admin-session-qr', '#admin-qr-message', admin.code, 480);
     $('#close-session-button').hidden = false;
+    showMessage('#close-session-button', 'Terminer la session');
     const url = new URL(window.location.href);
     url.search = '';
     url.searchParams.set('admin', admin.code);
@@ -320,13 +658,8 @@
       $('#admin-results').replaceChildren();
     }
     setScreen('admin');
-    if (initialPayload) {
-      if (initialPayload.status !== 'closed') scheduleAdminRefresh();
-    } else {
-      refreshAdminResults().then(status => {
-        if (state.admin && status !== 'closed') scheduleAdminRefresh();
-      });
-    }
+    if (initialPayload) scheduleAdminRefresh();
+    else updateAdmin();
   }
 
   async function createSession() {
@@ -378,16 +711,25 @@
     submitButton.disabled = true;
     let joined;
     try {
-      joined = await window.QuizSessions.join(code, request.signal);
+      joined = await window.QuizSessions.join(code, sessionStorage.getItem(`quiz-player:${code}`), request.signal);
     } catch (error) {
       if (!request.signal.aborted) showMessage('#join-message', error.message);
     } finally {
       if (!request.signal.aborted) finishJoin();
     }
     if (!joined || request.signal.aborted) return;
-    state.session = { code, sessionId: joined.sessionId, participantToken: joined.participantToken };
+    const session = { code, sessionId: joined.sessionId, participantToken: joined.participantToken, guided: Boolean(joined.game), pendingAnswers: {} };
+    state.session = session;
     showMessage('#join-message', '');
-    startGame();
+    $('#waiting-session-code').textContent = code;
+    if (session.guided) {
+      sessionStorage.setItem(`quiz-player:${code}`, session.participantToken);
+      window.history.replaceState({}, '', window.QuizSessions.joinUrl(code));
+      renderGuidedPlayer(session, joined.game);
+      schedulePlayerPoll(session);
+    } else {
+      showWaiting('Attendez le signal pour commencer', '', true);
+    }
   }
 
   async function loginAdmin(event) {
@@ -422,7 +764,8 @@
   }
   function validateData() {
     const serviceIds = new Set(SERVICES.map(service => service.id));
-    if (serviceIds.size !== 7 || SERVICES.length !== 7 || QUESTIONS.length !== 21) {
+    const serviceLetters = SERVICES.map(service => service.letter).sort().join('');
+    if (serviceIds.size !== 7 || serviceLetters !== 'ABCDEFG' || SERVICES.length !== 7 || QUESTIONS.length !== 21) {
       throw new Error('Données du quiz incomplètes.');
     }
     for (const { question, answers } of QUESTIONS) {
@@ -449,10 +792,12 @@
     window.history.replaceState({}, '', url);
     state.session = null;
     state.admin = null;
+    stopPlayerPolling();
     setScreen('home');
   }
   function bindEvents() {
     $('#start-button').addEventListener('click', () => { state.session = null; startGame(); });
+    $('#start-session-button').addEventListener('click', startGame);
     $('#restart-button').addEventListener('click', startGame);
     $('#quit-button').addEventListener('click', goHome);
     $('.wordmark').addEventListener('click', goHome);
@@ -478,24 +823,33 @@
     });
     $('#admin-login-form').addEventListener('submit', loginAdmin);
     $('#open-admin-button').addEventListener('click', () => openAdmin(state.admin));
+    $('#admin-guided-advance').addEventListener('click', advanceGuidedAdmin);
+    document.querySelectorAll('[data-admin-view]').forEach(button => {
+      button.addEventListener('click', () => setAdminView(button.dataset.adminView));
+    });
     document.addEventListener('visibilitychange', () => {
+      if (state.session?.guided) {
+        if (document.visibilityState === 'hidden') stopPlayerPolling();
+        else pollGuidedPlayer();
+      }
       if (!state.admin || screens.admin.hidden) return;
       if (document.visibilityState === 'hidden') {
         stopAdminPolling();
       } else {
-        refreshAdminResults().then(status => {
-          if (state.admin && status !== 'closed') scheduleAdminRefresh();
-        });
+        updateAdmin();
       }
     });
     $('#close-session-button').addEventListener('click', async () => {
-      if (!state.admin) return;
+      const admin = state.admin;
+      if (!admin) return;
+      if (admin.game && !window.confirm('Interrompre la partie pour tous les participants ?')) return;
       $('#close-session-button').disabled = true;
       try {
-        await window.QuizSessions.close(state.admin.code, state.admin.secret);
-        await refreshAdminResults();
+        await window.QuizSessions.close(admin.code, admin.secret);
+        await state.adminRefresh;
+        if (state.admin === admin) await updateAdmin(admin);
       } catch (error) {
-        $('#admin-status').textContent = error.message;
+        if (state.admin === admin) showMessage('#admin-status', error.message);
       } finally {
         $('#close-session-button').disabled = false;
       }

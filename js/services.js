@@ -1,6 +1,7 @@
 window.QUIZ_SERVICES = [
   {
     id: 'animation-education',
+    letter: 'A',
     name: 'Animation & éducation',
     headline: 'Tu es fait(e) pour… l’animation & l’éducation',
     profile: {
@@ -12,6 +13,7 @@ window.QUIZ_SERVICES = [
   },
   {
     id: 'social',
+    letter: 'B',
     name: 'Social',
     headline: 'Tu es fait(e) pour… le social',
     profile: {
@@ -23,6 +25,7 @@ window.QUIZ_SERVICES = [
   },
   {
     id: 'police-municipale',
+    letter: 'C',
     name: 'Police municipale',
     headline: 'Tu es fait(e) pour… la police municipale',
     profile: {
@@ -33,6 +36,7 @@ window.QUIZ_SERVICES = [
   },
   {
     id: 'services-techniques',
+    letter: 'D',
     name: 'Services techniques',
     headline: 'Tu es fait(e) pour… les services techniques',
     profile: {
@@ -44,6 +48,7 @@ window.QUIZ_SERVICES = [
   },
   {
     id: 'conseil-population',
+    letter: 'E',
     name: 'Conseil à la population',
     headline: 'Tu es fait(e) pour… le conseil à la population',
     profile: {
@@ -55,6 +60,7 @@ window.QUIZ_SERVICES = [
   },
   {
     id: 'administration',
+    letter: 'F',
     name: 'Administration',
     headline: 'Tu es fait(e) pour… l’administration',
     profile: {
@@ -66,6 +72,7 @@ window.QUIZ_SERVICES = [
   },
   {
     id: 'pas-fait-pour-la-mairie',
+    letter: 'G',
     name: 'Pas fait pour la mairie',
     headline: 'Désolé… Tu n’es pas fait(e) pour bosser en mairie !',
   },

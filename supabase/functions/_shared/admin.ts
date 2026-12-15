@@ -7,12 +7,13 @@ export type AdminSession = {
   status: 'active' | 'closed';
   expires_at: string;
   closed_at: string | null;
+  guided_phase: string | null;
 };
 
 export async function authorizeAdmin(codeValue: unknown, secretValue: unknown): Promise<AdminSession | null> {
   const code = getCode(codeValue);
   const secret = typeof secretValue === 'string' && secretValue.length <= 100 ? secretValue : '';
-  const response = await rest(`quiz_sessions?code=eq.${code || 'invalid'}&select=id,code,admin_secret_hash,status,expires_at,closed_at`);
+  const response = await rest(`quiz_sessions?code=eq.${code || 'invalid'}&select=id,code,admin_secret_hash,status,expires_at,closed_at,guided_phase`);
   if (!response.ok) throw new Error(`Admin session lookup failed (${response.status}).`);
   const [session] = await response.json() as AdminSession[];
   const suppliedHash = await sha256(secret);

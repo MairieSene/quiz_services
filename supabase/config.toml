@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.close-session]
 verify_jwt = false
+
+[functions.guided-quiz]
+verify_jwt = false

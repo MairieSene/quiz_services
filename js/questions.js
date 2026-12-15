@@ -1,6 +1,11 @@
 // Réponses du tableau Word regroupées par libellé, dans l’ordre des questions.
 (() => {
-  const a = (text, ...serviceIds) => ({ text, serviceIds });
+  const columnLetters = Object.fromEntries(window.QUIZ_SERVICES.map(({ id, letter }) => [id, letter]));
+  const a = (text, ...serviceIds) => ({
+    text,
+    serviceIds,
+    letters: serviceIds.map(id => columnLetters[id]).sort().join(''),
+  });
 
   window.QUIZ_QUESTIONS = [
     {
