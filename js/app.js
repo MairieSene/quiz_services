@@ -531,30 +531,23 @@
 
     const answers = $('#admin-guided-answers');
     answers.hidden = waiting;
-    if (waiting || (previous?.phase === game.phase && previous.questionNumber === game.questionNumber)) return;
+    const newQuestion = previous?.questionNumber !== game.questionNumber;
+    if (waiting || (!newQuestion && previous.phase === game.phase)) return;
+    if (newQuestion) state.admin.guidedAnswers = shuffle(question.answers);
+
     const counts = new Map(payload.answerTotals.map(({ letters, count }) => [letters, count]));
-    answers.replaceChildren(...question.answers.map(answer => {
+    answers.replaceChildren(...state.admin.guidedAnswers.map(answer => {
       const item = document.createElement('li');
       item.className = 'admin-guided__answer';
       const text = document.createElement('span');
-      text.className = 'admin-guided__answer-text';
       text.textContent = answer.text;
-      const letters = document.createElement('span');
-      letters.className = 'admin-guided__letters';
-      letters.append(...[...answer.letters].map(adminLetter));
-      const value = document.createElement('strong');
+      item.append(text);
       if (revealed) {
+        const value = document.createElement('strong');
         value.textContent = counts.get(answer.letters) || 0;
         item.classList.add('is-revealed');
-      } else {
-        item.classList.add('is-masked');
-        item.setAttribute('aria-label', 'Réponse masquée');
-        text.setAttribute('aria-hidden', 'true');
-        letters.hidden = true;
-        value.textContent = '–';
-        value.setAttribute('aria-hidden', 'true');
+        item.append(value);
       }
-      item.append(letters, text, value);
       return item;
     }));
   }
