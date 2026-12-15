@@ -9,7 +9,7 @@
       answers: [
         a("Domino", 'animation-education'),
         a("Titan", 'social'),
-        a("Quel quoi ??", 'police-municipale', 'pas-fait-pour-la-mairie'),
+        a("Quel quoi ?", 'police-municipale', 'pas-fait-pour-la-mairie'),
         a("Mainti4", 'services-techniques'),
         a("3D Ouest", 'conseil-population'),
         a("Kolok, E-delib, PhaseWeb, trop dur de choisir, je les adore tous !", 'administration'),
@@ -53,7 +53,7 @@
       illustration: '05-chaussures',
       answers: [
         a("Des baskets", 'animation-education'),
-        a("Des crocs", 'social'),
+        a("Des Crocs", 'social'),
         a("Des chaussures de randonnée", 'police-municipale', 'services-techniques'),
         a("Des souliers ou bottines", 'conseil-population', 'administration'),
         a("Pieds nus", 'pas-fait-pour-la-mairie'),
@@ -65,9 +65,9 @@
       answers: [
         a("Des enfants", 'animation-education'),
         a("Des personnes âgées", 'social'),
-        a("Ta titine", 'police-municipale'),
+        a("Ta voiture", 'police-municipale'),
         a("Tes collègues", 'services-techniques', 'administration'),
-        a("Des habitants", 'conseil-population'),
+        a("Des inconnus", 'conseil-population'),
         a("Toi-même", 'pas-fait-pour-la-mairie'),
       ],
     },
@@ -76,7 +76,7 @@
       illustration: '07-desaccord',
       answers: [
         a("Tu pars bouder dans ton coin", 'animation-education'),
-        a("Calme façon passif agressif", 'social', 'conseil-population'),
+        a("Tu es calme, façon passif-agressif", 'social', 'conseil-population'),
         a("Tu mets un PV", 'police-municipale'),
         a("Tu râles", 'services-techniques'),
         a("Tu te mets en télétravail", 'administration'),
@@ -93,11 +93,11 @@
         a("Une tondeuse à gazon", 'services-techniques'),
         a("Un toner d'imprimante", 'conseil-population'),
         a("Un bureau relevable", 'administration'),
-        a("Des vivres", 'pas-fait-pour-la-mairie'),
+        a("Un parachute", 'pas-fait-pour-la-mairie'),
       ],
     },
     {
-      question: "Avec quel véhicule pars tu en vacances ?",
+      question: "Avec quel véhicule pars-tu en vacances ?",
       illustration: '09-vacances',
       answers: [
         a("Un minibus", 'animation-education', 'conseil-population'),
@@ -108,13 +108,13 @@
       ],
     },
     {
-      question: "Tu es plutôt...",
+      question: "À quel moment de la journée es-tu le plus opérationnel ?",
       illustration: '10-rythme',
       answers: [
-        a("No limit", 'animation-education'),
-        a("De la journée", 'social', 'conseil-population', 'administration'),
-        a("Du matin", 'police-municipale', 'services-techniques'),
-        a("Du monde de la nuit", 'pas-fait-pour-la-mairie'),
+        a("Tout le temps !", 'animation-education'),
+        a("9h-17h", 'social', 'conseil-population', 'administration'),
+        a("Le matin", 'police-municipale', 'services-techniques'),
+        a("À partir de 18h", 'pas-fait-pour-la-mairie'),
       ],
     },
     {
@@ -130,7 +130,7 @@
       ],
     },
     {
-      question: "Pendant votre pause déjeuner, vous préférez...",
+      question: "Pendant ta pause déjeuner, tu préfères...",
       illustration: '12-pause-dejeuner',
       answers: [
         a("Faire un jeu de société... et commérer", 'animation-education'),
@@ -166,13 +166,13 @@
       ],
     },
     {
-      question: "Quel est ton rapport à la règle ?",
+      question: "Quel est ton rapport aux règles ?",
       illustration: '15-regle',
       answers: [
         a("Tu fais preuve de souplesse", 'animation-education', 'social'),
-        a("Tu aimes rappeler aux autres qu’elle existe", 'police-municipale', 'conseil-population'),
+        a("Tu aimes rappeler aux autres qu’elles existent", 'police-municipale', 'conseil-population'),
         a("Ça sert à tracer des traits", 'services-techniques', 'pas-fait-pour-la-mairie'),
-        a("Tu le appliques à la lettre", 'administration'),
+        a("Tu les appliques à la lettre", 'administration'),
       ],
     },
     {
@@ -188,16 +188,63 @@
       ],
     },
     {
-      question: "Quel proverbe guide ta vie ?",
+      question: "Quelle est ton expression favorite ?",
       illustration: '17-proverbe',
       answers: [
-        a("“Trop bon trop con”", 'animation-education'),
-        a("\"L'espoir fait vivre\"", 'social'),
-        a("“Qui peut le plus peut le moins”", 'police-municipale'),
-        a("\"Le travail c'est la santé, ne rien faire c'est la conserver\"", 'services-techniques'),
-        a("“A chaque jour suffit sa peine\"", 'conseil-population'),
-        a("“ On n’est jamais mieux servis que par soi-même”", 'administration'),
-        a("\"Sea, sex and sun\"", 'pas-fait-pour-la-mairie'),
+        a("« Trop bon trop con »", 'animation-education'),
+        a("« L’espoir fait vivre »", 'social'),
+        a("« Qui peut le plus peut le moins »", 'police-municipale'),
+        a("« Le travail c’est la santé, ne rien faire c’est la conserver »", 'services-techniques'),
+        a("« À chaque jour suffit sa peine »", 'conseil-population'),
+        a("« On n’est jamais mieux servis que par soi-même »", 'administration'),
+        a("« Sea, sex and sun »", 'pas-fait-pour-la-mairie'),
+      ],
+    },
+    {
+      question: "Quelles sont tes vacances idéales ?",
+      illustration: '18-vacances-ideales',
+      answers: [
+        a("Un séjour à Disneyland", 'animation-education'),
+        a("Peu importe tant que je suis en famille ou entre amis", 'social', 'conseil-population'),
+        a("Un séjour millimétré", 'police-municipale'),
+        a("Une cabane au bord d’un lac", 'services-techniques'),
+        a("Un bel hôtel dans une grande ville", 'administration'),
+        a("Le Club Med", 'pas-fait-pour-la-mairie'),
+      ],
+    },
+    {
+      question: "Dans ta voiture ou ton sac, il y a toujours...",
+      illustration: '19-voiture-sac',
+      answers: [
+        a("Une enceinte Bluetooth", 'animation-education'),
+        a("Une mini-trousse à pharmacie", 'social'),
+        a("Un éthylotest et un gilet jaune", 'police-municipale'),
+        a("Un couteau-suisse", 'services-techniques'),
+        a("Un bloc-notes et un crayon", 'conseil-population'),
+        a("Tes papiers bien rangés dans une pochette", 'administration'),
+        a("Ton passeport et un billet d’avion", 'pas-fait-pour-la-mairie'),
+      ],
+    },
+    {
+      question: "On te confie l’organisation d’un événement, tu penses tout de suite...",
+      illustration: '20-evenement',
+      answers: [
+        a("Playlist et petits jeux", 'animation-education', 'social'),
+        a("Au buffet", 'police-municipale'),
+        a("Installation des tables, barnums et enceintes", 'services-techniques'),
+        a("À réserver une salle", 'conseil-population'),
+        a("Budget et liste des invités", 'administration'),
+      ],
+    },
+    {
+      question: "Quel genre de personne es-tu en réunion ?",
+      illustration: '21-reunion',
+      answers: [
+        a("Celle qui s’éparpille et déborde sur les sujets", 'animation-education', 'social'),
+        a("Celle qui est perdue dans ses pensées", 'police-municipale', 'conseil-population'),
+        a("Celle qui répond aux appels", 'services-techniques'),
+        a("Celle qui garde le cap et donne le rythme", 'administration'),
+        a("Celle qui n’écoute rien", 'pas-fait-pour-la-mairie'),
       ],
     },
   ];

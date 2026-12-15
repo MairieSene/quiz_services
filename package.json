@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "build:certificate-artwork": "node scripts/build-certificate-artwork.cjs"
+  },
+  "devDependencies": {
+    "qrcode": "1.5.1",
+    "supabase": "^2.119.0"
+  }
+}

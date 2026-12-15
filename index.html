@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f0">
-  <meta name="description" content="Quel service de la mairie de Séné te correspond ? Un quiz interne en 17 questions.">
-  <title>Quel service te correspond ? — Mairie de Séné</title>
+  <meta name="description" content="Quel service sommeille en toi ? Un quiz interne en 21 questions pour la mairie de Séné.">
+  <title>Quel service sommeille en toi ? · Mairie de Séné</title>
   <link rel="preload" href="assets/fonts/fraunces-750-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script defer src="js/vendor/qrcode.min.js"></script>
@@ -26,8 +26,8 @@
     <section id="screen-home" class="screen home" aria-labelledby="home-title">
       <div class="home__copy">
         <p class="eyebrow">Mairie de Séné</p>
-        <h1 id="home-title" tabindex="-1">Quel service te correspond&nbsp;?</h1>
-        <p class="home__meta">17 questions <span aria-hidden="true">·</span> 7 résultats possibles</p>
+        <h1 id="home-title" tabindex="-1">Quel service sommeille en toi&nbsp;?</h1>
+        <p class="home__meta">21 questions <span aria-hidden="true">·</span> 7 résultats possibles</p>
         <button id="start-button" class="button button--primary" type="button">Jouer en solo</button>
       </div>
       <section class="home__sessions" aria-labelledby="home-sessions-title">
@@ -114,13 +114,13 @@
 
     <section id="screen-quiz" class="screen quiz" aria-labelledby="question-title" hidden>
       <div class="quiz__top">
-        <p id="question-count">Question 1 sur 17</p>
+        <p id="question-count"></p>
         <button class="text-button" id="quit-button" type="button">Quitter</button>
       </div>
-      <div class="progress-track" role="progressbar" aria-label="Questions répondues" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0"><span id="progress-fill"></span></div>
+      <div class="progress-track" role="progressbar" aria-label="Questions répondues" aria-valuemin="0" aria-valuemax="21" aria-valuenow="0"><span id="progress-fill"></span></div>
       <div class="quiz__prompt">
         <h2 id="question-title" tabindex="-1" aria-describedby="question-count"></h2>
-        <img id="question-illustration" class="quiz__illustration" width="480" height="480" alt="" decoding="async">
+        <img id="question-illustration" class="quiz__illustration" width="480" height="480" alt="" decoding="async" hidden>
       </div>
       <div id="answers" class="answers"></div>
     </section>
@@ -132,11 +132,25 @@
           <div class="certificate__portrait">
             <img id="result-illustration" class="certificate__illustration" width="640" height="640" alt="" decoding="async">
           </div>
-          <div class="certificate__heading">
-            <p class="eyebrow">Ton résultat</p>
-            <h2 id="result-name" tabindex="-1"></h2>
-          </div>
+          <h2 id="result-name" tabindex="-1"></h2>
         </article>
+        <div id="result-profile" class="result-profile" hidden>
+          <dl class="result-profile__traits">
+            <div>
+              <dt>Tu aimes</dt>
+              <dd id="result-likes"></dd>
+            </div>
+            <div>
+              <dt>Tu n’aimes pas</dt>
+              <dd id="result-dislikes"></dd>
+            </div>
+            <div>
+              <dt>Ton petit talent</dt>
+              <dd id="result-talent"></dd>
+            </div>
+          </dl>
+          <p id="result-placement" class="result-profile__placement" hidden><strong>On n’attend plus que toi…</strong> <span id="result-placement-text"></span></p>
+        </div>
         <section class="result-ranking" aria-labelledby="result-ranking-title">
           <h3 id="result-ranking-title">Ton top 3</h3>
           <ol id="result-ranking"></ol>

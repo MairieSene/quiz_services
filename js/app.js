@@ -10,7 +10,18 @@
     home: $('#screen-home'), created: $('#screen-session-created'), admin: $('#screen-admin'),
     quiz: $('#screen-quiz'), result: $('#screen-result')
   };
-  const state = { index: 0, scores: emptyScores(), advanceTimer: null, result: null, session: null, joinRequest: null, admin: null, pollTimer: null, adminRequestInFlight: false };
+  const state = {
+    questions: [],
+    index: 0,
+    scores: emptyScores(),
+    advanceTimer: null,
+    result: null,
+    session: null,
+    joinRequest: null,
+    admin: null,
+    pollTimer: null,
+    adminRequestInFlight: false,
+  };
 
   function emptyScores() { return Object.fromEntries(SERVICES.map(service => [service.id, 0])); }
   function shuffle(items, random = Math.random) {
@@ -61,19 +72,22 @@
     });
   }
   function updateProgress() {
-    $('#progress-fill').style.width = `${state.index / QUESTIONS.length * 100}%`;
+    $('#progress-fill').style.width = `${state.index / state.questions.length * 100}%`;
     $('.progress-track').setAttribute('aria-valuenow', String(state.index));
   }
   function questionIllustrationUrl(question) {
     return `assets/illustrations/questions/${question.illustration}.webp`;
   }
   function renderQuestion() {
-    const question = QUESTIONS[state.index];
-    $('#question-count').textContent = `Question ${state.index + 1} sur ${QUESTIONS.length}`;
+    const question = state.questions[state.index];
+    $('#question-count').textContent = `Question ${state.index + 1} sur ${state.questions.length}`;
     $('#question-title').textContent = question.question;
-    $('#question-illustration').src = questionIllustrationUrl(question);
-    const nextQuestion = QUESTIONS[state.index + 1];
-    if (nextQuestion) {
+    const illustration = $('#question-illustration');
+    illustration.hidden = !question.illustration;
+    if (question.illustration) illustration.src = questionIllustrationUrl(question);
+    else illustration.removeAttribute('src');
+    const nextQuestion = state.questions[state.index + 1];
+    if (nextQuestion?.illustration) {
       const nextIllustration = new Image();
       nextIllustration.src = questionIllustrationUrl(nextQuestion);
     }
@@ -92,6 +106,7 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
   function startGame() {
+    state.questions = shuffle(QUESTIONS);
     state.index = 0;
     state.scores = emptyScores();
     state.result = null;
@@ -108,7 +123,7 @@
     addAnswer(state.scores, answer);
     state.index++;
     updateProgress();
-    const finished = state.index === QUESTIONS.length;
+    const finished = state.index === state.questions.length;
     if (finished) renderResult(rankServices(state.scores).slice(0, 3));
     state.advanceTimer = window.setTimeout(() => {
       state.advanceTimer = null;
@@ -125,8 +140,17 @@
     const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date());
     const ranking = topThree.map(({ service }) => service.name);
     state.result = { ...topThree[0].service, date, runnersUp: ranking.slice(1) };
-    $('#result-name').textContent = state.result.name;
+    $('#result-name').textContent = state.result.headline;
     $('#result-illustration').src = `assets/illustrations/results/${state.result.id}.webp`;
+    const { profile } = state.result;
+    $('#result-profile').hidden = !profile;
+    $('#result-placement').hidden = !profile?.placement;
+    if (profile) {
+      $('#result-likes').textContent = profile.likes;
+      $('#result-dislikes').textContent = profile.dislikes;
+      $('#result-talent').textContent = profile.talent;
+      $('#result-placement-text').textContent = profile.placement ?? '';
+    }
     showMessage('#pdf-status', '');
     $('#result-ranking').replaceChildren(...ranking.map(name => {
       const item = document.createElement('li');
@@ -398,7 +422,7 @@
   }
   function validateData() {
     const serviceIds = new Set(SERVICES.map(service => service.id));
-    if (serviceIds.size !== 7 || SERVICES.length !== 7 || QUESTIONS.length !== 17) {
+    if (serviceIds.size !== 7 || SERVICES.length !== 7 || QUESTIONS.length !== 21) {
       throw new Error('Données du quiz incomplètes.');
     }
     for (const { question, answers } of QUESTIONS) {

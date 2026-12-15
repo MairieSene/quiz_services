@@ -1,11 +1,74 @@
 window.QUIZ_SERVICES = [
-  { id: 'animation-education', name: 'Animation/éducation' },
-  { id: 'social', name: 'Social' },
-  { id: 'police-municipale', name: 'Police municipale' },
-  { id: 'services-techniques', name: 'Services techniques' },
-  { id: 'conseil-population', name: 'Conseil population' },
-  { id: 'administration', name: 'Administration' },
-  { id: 'pas-fait-pour-la-mairie', name: 'Pas fait pour la mairie' },
+  {
+    id: 'animation-education',
+    name: 'Animation & éducation',
+    headline: 'Tu es fait(e) pour… l’animation & l’éducation',
+    profile: {
+      likes: 'inventer des jeux et partager tes passions avec les autres',
+      dislikes: 'rester en place et vivre dans le monde des adultes',
+      talent: 'réussir à occuper un groupe d’enfants qui hurlent ou d’adultes qui râlent',
+      placement: 'dans les écoles, au centre de loisirs, à la médiathèque, à la Réserve ou encore à l’école de musique',
+    },
+  },
+  {
+    id: 'social',
+    name: 'Social',
+    headline: 'Tu es fait(e) pour… le social',
+    profile: {
+      likes: 'prendre soin des autres',
+      dislikes: 'laisser quelqu’un dans le besoin',
+      talent: 'supporter sans problème les odeurs corporelles',
+      placement: 'à la résidence autonomie, au CCAS ou dans les crèches !',
+    },
+  },
+  {
+    id: 'police-municipale',
+    name: 'Police municipale',
+    headline: 'Tu es fait(e) pour… la police municipale',
+    profile: {
+      likes: 'être dans l’action et courir après les méchants',
+      dislikes: 'que l’on transgresse les règles',
+      talent: 'garder ton sang-froid en toute circonstance',
+    },
+  },
+  {
+    id: 'services-techniques',
+    name: 'Services techniques',
+    headline: 'Tu es fait(e) pour… les services techniques',
+    profile: {
+      likes: 'bricoler et collectionner du matos',
+      dislikes: 'qu’on t’appelle pour une intervention à 16h15 le vendredi',
+      talent: 'faire des miracles avec un bout de ficelle',
+      placement: 'aux services techniques, mais aussi à la capitainerie, à l’informatique ou à la régie de Grain de Sel',
+    },
+  },
+  {
+    id: 'conseil-population',
+    name: 'Conseil à la population',
+    headline: 'Tu es fait(e) pour… le conseil à la population',
+    profile: {
+      likes: 'faire des photocopies et être au contact des habitants',
+      dislikes: 'qu’on te traite de « fonctionnaire » !',
+      talent: 'réussir à expliquer le PLU à Marie-Bernadette, 92 ans',
+      placement: 'à l’accueil-citoyenneté, à l’urbanisme ou à la vie associative',
+    },
+  },
+  {
+    id: 'administration',
+    name: 'Administration',
+    headline: 'Tu es fait(e) pour… l’administration',
+    profile: {
+      likes: 'planifier et faire des tableurs Excel',
+      dislikes: 'qu’on vienne te déranger pour te poser une question',
+      talent: 'transformer un sujet compliqué en une magnifique note de BM',
+      placement: 'au secrétariat général, aux ressources humaines, à la comptabilité, aux marchés publics...',
+    },
+  },
+  {
+    id: 'pas-fait-pour-la-mairie',
+    name: 'Pas fait pour la mairie',
+    headline: 'Désolé… Tu n’es pas fait(e) pour bosser en mairie !',
+  },
 ];
 
 // Libellés des résultats encore consultables dans les anciennes sessions.

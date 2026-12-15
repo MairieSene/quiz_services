@@ -46,44 +46,118 @@
     const pdf = new Pdf({ format: 'a4', unit: 'mm', compress: true });
     const red = '#E44022';
     const navy = '#172133';
-    const center = pdf.internal.pageSize.getWidth() / 2;
+    const line = '#D7D9D1';
+    const { headline, profile } = result;
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const center = pageWidth / 2;
+    const margin = 18;
+    const width = pageWidth - 2 * margin;
+    const left = margin + 12;
+    const contentWidth = width - 24;
+    const top = profile ? 18 : 48;
+    const pointsPerMm = pdf.internal.scaleFactor;
+
+    const titleSize = 31;
+    const titleLineHeight = 1.08;
+    const titleY = top + 93;
+    pdf.setFont('times', 'bold');
+    pdf.setFontSize(titleSize);
+    const title = pdf.splitTextToSize(headline, contentWidth);
+    const headerBottom = titleY + (title.length - 1) * titleSize / pointsPerMm * titleLineHeight + 12;
 
     pdf.setProperties({ title: `Certificat Séné Quiz - ${result.name}`, creator: 'Séné Quiz' });
     pdf.setFillColor('#FEF7F5');
-    pdf.rect(17, 18, 176, 261, 'F');
-    pdf.setDrawColor(red);
-    pdf.setLineWidth(.25);
-    pdf.rect(22, 23, 166, 251);
+    pdf.rect(margin, top, width, headerBottom - top, 'F');
 
     pdf.setTextColor(navy);
     pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(15);
-    pdf.text('Mairie de Séné', center, 53, { align: 'center' });
+    pdf.setFontSize(12);
+    pdf.text('Mairie de Séné', center, top + 13, { align: 'center' });
 
+    const portraitY = top + 49;
+    pdf.setDrawColor(red);
+    pdf.setLineWidth(.25);
     pdf.setFillColor('#FFFFFF');
-    pdf.circle(center, 109, 29, 'FD');
+    pdf.circle(center, portraitY, 24, 'FD');
     pdf.setLineDashPattern([1, 1.3]);
-    pdf.circle(center, 109, 33, 'S');
+    pdf.circle(center, portraitY, 27, 'S');
     pdf.setLineDashPattern([]);
-    pdf.addImage(artwork, 'PNG', center - 34, 75, 68, 68);
-
-    pdf.setFontSize(10);
-    pdf.text('TON RÉSULTAT', center, 159, { align: 'center' });
-    pdf.line(center - 33, 158, center - 23, 158);
-    pdf.line(center + 23, 158, center + 33, 158);
+    pdf.addImage(artwork, 'PNG', center - 28, portraitY - 28, 56, 56);
 
     pdf.setFont('times', 'bold');
-    pdf.setFontSize(39);
-    const title = pdf.splitTextToSize(result.name, 145);
-    pdf.text(title, center, 181, { align: 'center', lineHeightFactor: 1.04 });
+    pdf.setFontSize(titleSize);
+    pdf.text(title, center, titleY, { align: 'center', lineHeightFactor: titleLineHeight });
 
+    pdf.setDrawColor(line);
+    let rankingTop = headerBottom;
+    if (profile) {
+      const details = [
+        ['Tu aimes', profile.likes],
+        ['Tu n’aimes pas', profile.dislikes],
+        ['Ton petit talent', profile.talent],
+      ];
+
+      const labelWidth = 38;
+      const bodySize = 11;
+      const bodyLineHeight = 1.28;
+      const bodyLineStep = bodySize / pointsPerMm * bodyLineHeight;
+      let y = headerBottom + 12;
+      pdf.line(margin, headerBottom, margin + width, headerBottom);
+      pdf.setFontSize(bodySize);
+      for (const [label, value] of details) {
+        pdf.setFont('helvetica', 'bold');
+        pdf.text(label, left, y);
+        pdf.setFont('helvetica', 'normal');
+        const lines = pdf.splitTextToSize(value, contentWidth - labelWidth);
+        pdf.text(lines, left + labelWidth, y, { lineHeightFactor: bodyLineHeight });
+        y += lines.length * bodyLineStep + 5;
+      }
+
+      if (profile.placement) {
+        pdf.line(left, y - 3, left + contentWidth, y - 3);
+        y += 4;
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('On n’attend plus que toi…', left, y);
+        pdf.setFont('helvetica', 'normal');
+        const lines = pdf.splitTextToSize(profile.placement, contentWidth);
+        y += 6;
+        pdf.text(lines, left, y, { lineHeightFactor: bodyLineHeight });
+        y += lines.length * bodyLineStep + 5;
+      }
+
+      rankingTop = y;
+    }
+
+    pdf.line(margin, rankingTop, margin + width, rankingTop);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(11);
+    pdf.text('Ton top 3', center, rankingTop + 9, { align: 'center' });
+
+    const ranking = [result.name, ...result.runnersUp];
+    const gap = 3;
+    const rankWidth = (contentWidth - (ranking.length - 1) * gap) / ranking.length;
+    const rankTop = rankingTop + 14;
+    const rankHeight = 16;
+    const rankSize = 10.5;
+    const rankLineHeight = 1.2;
+    pdf.setFontSize(rankSize);
+    ranking.forEach((name, index) => {
+      const x = left + index * (rankWidth + gap);
+      pdf.setFillColor(index === 0 ? navy : '#F6F5F0');
+      pdf.roundedRect(x, rankTop, rankWidth, rankHeight, 1, 1, 'F');
+      pdf.setTextColor(index === 0 ? '#FFFFFF' : navy);
+      pdf.setFont('helvetica', index === 0 ? 'bold' : 'normal');
+      const lines = pdf.splitTextToSize(`${index + 1}. ${name}`, rankWidth - 6);
+      const y = rankTop + 9.3 - (lines.length - 1) * rankSize / pointsPerMm * rankLineHeight / 2;
+      pdf.text(lines, x + rankWidth / 2, y, { align: 'center', lineHeightFactor: rankLineHeight });
+    });
+
+    const bottom = rankTop + rankHeight + 10;
+    pdf.rect(margin, top, width, bottom - top);
+    pdf.setTextColor('#525957');
     pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(14);
-    const runnerUpLabels = result.runnersUp.map((name, index) => `${index + 2}. ${name}`);
-    pdf.text(runnerUpLabels, center, 207 + (title.length - 1) * 14, { align: 'center', lineHeightFactor: 1.6 });
-
-    pdf.setFontSize(12);
-    pdf.text(`Résultat du quiz du ${result.date}`, center, 246, { align: 'center' });
+    pdf.setFontSize(10);
+    pdf.text(`Résultat du quiz du ${result.date}`, center, bottom + 10, { align: 'center' });
     pdf.save(`certificat-sene-${result.id}.pdf`);
   };
 })();
