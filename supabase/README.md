@@ -42,7 +42,7 @@ Run `supabase/migrations/20261201000100_quiz_service_categories.sql` next when u
 
 For live answers, also apply `supabase/migrations/20261215000100_quiz_answer_totals.sql`. Redeploy `submit-result` and `admin-results` before publishing the frontend. Existing service totals remain available. Answers by question are counted from the updated quiz onward.
 
-For host-controlled games, apply `supabase/migrations/20261215000200_guided_quiz.sql`, then deploy `create-session`, `join-session`, `admin-results`, `close-session`, and `guided-quiz` before publishing the updated frontend. Previous sessions remain accessible in the classic mode. Visible player and host pages refresh every ten seconds. The host's connected count covers participant tokens seen in the last 25 seconds.
+For host-controlled games, apply `supabase/migrations/20261215000200_guided_quiz.sql`, then deploy `create-session`, `join-session`, `admin-results`, `close-session`, and `guided-quiz` before publishing the updated frontend. Previous sessions remain accessible in the classic mode. Visible player and host pages refresh every five seconds. The host's connected count covers participant tokens seen in the last 25 seconds.
 
 Supabase injects the project URL and server key into hosted Edge Functions. These functions use that key only on the server. The per-function `verify_jwt = false` setting is required because visitors do not create Supabase Auth accounts; each endpoint instead validates its input, applies rate limits, and checks the admin secret where required.
 

@@ -61,38 +61,9 @@
     <section id="screen-session-waiting" class="screen session-screen session-waiting" aria-labelledby="session-waiting-title" hidden>
       <div class="session-waiting__card">
         <p class="eyebrow">Session <span id="waiting-session-code"></span></p>
-        <h2 id="session-waiting-title" tabindex="-1">Attendez le signal pour commencer</h2>
+        <h2 id="session-waiting-title" tabindex="-1">Le quiz va bientôt démarrer !</h2>
         <p id="waiting-session-status" class="form-message" role="status"></p>
         <button id="start-session-button" class="button button--primary" type="button" hidden>Démarrer le quiz</button>
-      </div>
-    </section>
-
-    <section id="screen-session-created" class="screen session-screen" aria-labelledby="session-created-title" hidden>
-      <button class="text-button back-link" type="button" data-go-home><span aria-hidden="true">←</span> Accueil</button>
-      <div class="session-invite">
-        <div>
-          <h2 id="session-created-title" tabindex="-1">Invite le groupe</h2>
-          <p class="session-invite__instruction">Pour rejoindre le quiz, scannez le QR code ou saisissez le numéro sur la page d’accueil.</p>
-          <div class="session-code-block">
-            <p class="eyebrow">Numéro de session</p>
-            <p class="session-code" id="created-session-code"></p>
-          </div>
-        </div>
-        <div class="session-qr session-qr--large">
-          <canvas id="session-qr-canvas" role="img" aria-label="QR code pour rejoindre la session" hidden></canvas>
-          <p id="session-qr-message" class="form-message" aria-live="polite"></p>
-        </div>
-      </div>
-      <div class="session-created-actions">
-        <button id="open-admin-button" class="button button--primary" type="button">Ouvrir le tableau de bord</button>
-        <details class="admin-secret">
-          <summary>Afficher la clé d’accès</summary>
-          <div class="admin-secret__content">
-            <code id="created-admin-secret"></code>
-            <button id="copy-admin-secret" class="button button--outline" type="button">Copier la clé</button>
-            <p id="copy-admin-status" class="form-message" aria-live="polite"></p>
-          </div>
-        </details>
       </div>
     </section>
 
@@ -107,7 +78,7 @@
             <button type="button" data-admin-view="questions" aria-controls="admin-view-questions" aria-pressed="true">Par question</button>
             <button type="button" data-admin-view="services" aria-controls="admin-view-services" aria-pressed="false">Par service</button>
           </div>
-          <details class="admin-session">
+          <details id="admin-session-details" class="admin-session">
             <summary class="button button--outline">Session <strong id="admin-session-code"></strong></summary>
             <div class="session-qr session-qr--admin">
               <canvas id="admin-session-qr" role="img" aria-label="QR code pour rejoindre la session" hidden></canvas>
@@ -122,9 +93,28 @@
           <div>
             <p id="admin-guided-step" class="eyebrow"></p>
             <h3 id="admin-guided-title"></h3>
-            <p id="admin-guided-count" class="admin-guided__count"></p>
+            <p id="admin-guided-count" class="admin-guided__count" aria-live="polite"></p>
           </div>
           <button id="admin-guided-advance" class="button button--primary" type="button"></button>
+        </div>
+        <div id="admin-guided-invite" class="session-invite" hidden>
+          <div>
+            <p class="eyebrow">Numéro de session</p>
+            <p class="session-code" id="admin-invite-code"></p>
+            <p class="session-invite__instruction">Scannez le QR code ou saisissez ce numéro pour rejoindre la partie.</p>
+            <details class="admin-secret">
+              <summary>Afficher la clé d’accès</summary>
+              <div class="admin-secret__content">
+                <code id="admin-access-key"></code>
+                <button id="copy-admin-secret" class="button button--outline" type="button">Copier la clé</button>
+                <p id="copy-admin-status" class="form-message" role="status"></p>
+              </div>
+            </details>
+          </div>
+          <div class="session-qr session-qr--large">
+            <canvas id="admin-invite-qr" role="img" aria-label="QR code pour rejoindre la session" hidden></canvas>
+            <p id="admin-invite-qr-message" class="form-message" role="status"></p>
+          </div>
         </div>
         <ul id="admin-guided-answers" class="admin-guided__answers" aria-label="Réponses à la question" role="list" hidden></ul>
       </section>

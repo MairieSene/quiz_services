@@ -3,12 +3,12 @@
 
   const QUESTIONS = window.QUIZ_QUESTIONS;
   const SERVICES = window.QUIZ_SERVICES;
-  const SESSION_REFRESH_DELAY_MS = 10_000;
+  const SESSION_REFRESH_DELAY_MS = 5_000;
+  const SESSION_WAITING_TITLE = 'Le quiz va bientôt démarrer !';
   const ANSWER_FEEDBACK_MS = 230;
   const $ = selector => document.querySelector(selector);
   const screens = {
-    home: $('#screen-home'), waiting: $('#screen-session-waiting'),
-    created: $('#screen-session-created'), admin: $('#screen-admin'),
+    home: $('#screen-home'), waiting: $('#screen-session-waiting'), admin: $('#screen-admin'),
     quiz: $('#screen-quiz'), result: $('#screen-result')
   };
   const state = {
@@ -168,7 +168,7 @@
     session.game = { ...game, answered: game.answered || (!newQuestion && previous?.answered) };
 
     if (game.phase === 'waiting') {
-      showWaiting('Attendez le signal pour commencer');
+      showWaiting(SESSION_WAITING_TITLE);
       return;
     }
     if (game.phase === 'cancelled' || game.phase === 'finished') {
@@ -507,6 +507,8 @@
     $('#admin-view-questions').hidden = true;
     $('#admin-view-services').hidden = !finished;
     $('#admin-guided').hidden = finished || cancelled;
+    $('#admin-guided-invite').hidden = !waiting;
+    $('#admin-session-details').hidden = waiting;
     $('#close-session-button').hidden = finished || cancelled;
     showMessage('#close-session-button', 'Interrompre la partie');
     state.admin.closed = finished || cancelled;
@@ -528,6 +530,9 @@
       : `${game.answered} ${game.answered > 1 ? 'réponses enregistrées' : 'réponse enregistrée'}`);
     showMessage('#admin-guided-advance', waiting ? 'Démarrer le quiz' : !revealed ? 'Clore la question'
       : game.questionNumber === QUESTIONS.length ? 'Afficher les résultats' : 'Question suivante');
+    if (waiting && previous?.phase !== 'waiting') {
+      renderSessionQr('#admin-invite-qr', '#admin-invite-qr-message', state.admin.code, 480);
+    }
 
     const answers = $('#admin-guided-answers');
     answers.hidden = waiting;
@@ -634,8 +639,13 @@
     $('#admin-guided').hidden = true;
     setAdminView('questions');
     $('#admin-session-code').textContent = admin.code;
-    $('#admin-session-code').closest('details').open = false;
+    $('#admin-session-details').hidden = false;
+    $('#admin-session-details').open = false;
     renderSessionQr('#admin-session-qr', '#admin-qr-message', admin.code, 480);
+    $('#admin-invite-code').textContent = admin.code;
+    $('#admin-access-key').textContent = admin.secret;
+    $('#admin-access-key').closest('details').open = false;
+    showMessage('#copy-admin-status', '');
     $('#close-session-button').hidden = false;
     showMessage('#close-session-button', 'Terminer la session');
     const url = new URL(window.location.href);
@@ -661,19 +671,9 @@
     $('#create-session-button').disabled = true;
     try {
       const created = await window.QuizSessions.create();
-      state.admin = { code: created.code, secret: created.adminSecret };
       sessionStorage.setItem(`quiz-admin:${created.code}`, created.adminSecret);
-      const createdUrl = new URL(window.location.href);
-      createdUrl.search = '';
-      createdUrl.searchParams.set('admin', created.code);
-      window.history.replaceState({}, '', createdUrl);
-      $('#created-session-code').textContent = created.code;
-      $('#created-admin-secret').textContent = created.adminSecret;
-      $('#created-admin-secret').closest('details').open = false;
-      showMessage('#copy-admin-status', '');
-      renderSessionQr('#session-qr-canvas', '#session-qr-message', created.code, 480);
       showMessage('#home-message', '');
-      setScreen('created');
+      openAdmin({ code: created.code, secret: created.adminSecret });
     } catch (error) {
       showMessage('#home-message', error.message);
     } finally {
@@ -721,7 +721,7 @@
       renderGuidedPlayer(session, joined.game);
       schedulePlayerPoll(session);
     } else {
-      showWaiting('Attendez le signal pour commencer', '', true);
+      showWaiting(SESSION_WAITING_TITLE, '', true);
     }
   }
 
@@ -815,7 +815,6 @@
       }
     });
     $('#admin-login-form').addEventListener('submit', loginAdmin);
-    $('#open-admin-button').addEventListener('click', () => openAdmin(state.admin));
     $('#admin-guided-advance').addEventListener('click', advanceGuidedAdmin);
     document.querySelectorAll('[data-admin-view]').forEach(button => {
       button.addEventListener('click', () => setAdminView(button.dataset.adminView));
@@ -850,13 +849,12 @@
     $('#retry-submit-button').addEventListener('click', submitSessionResult);
     $('#copy-admin-secret').addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText($('#created-admin-secret').textContent);
+        await navigator.clipboard.writeText($('#admin-access-key').textContent);
         showMessage('#copy-admin-status', 'Clé copiée.');
       } catch {
         showMessage('#copy-admin-status', 'Sélectionne la clé pour la copier manuellement.');
       }
     });
-    document.querySelectorAll('[data-go-home]').forEach(button => button.addEventListener('click', goHome));
   }
   // Outil de développement : debugQuiz.simulate(10000)
   window.debugQuiz = Object.freeze({ simulate, selectQuestions: () => [...QUESTIONS], calculateResult: scores => rankServices(scores), questionCount: QUESTIONS.length, serviceCount: SERVICES.length });
