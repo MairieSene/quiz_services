@@ -24,6 +24,7 @@
     adminRefresh: null,
     adminQuestions: null,
     playerTimer: null,
+    refreshCountdown: null,
   };
 
   function emptyScores() { return Object.fromEntries(SERVICES.map(service => [service.id, 0])); }
@@ -157,8 +158,10 @@
   }
 
   function stopPlayerPolling() {
+    if (state.playerTimer === null) return;
     window.clearTimeout(state.playerTimer);
     state.playerTimer = null;
+    stopRefreshCountdown();
   }
 
   function renderGuidedPlayer(session, game) {
@@ -215,7 +218,7 @@
   function schedulePlayerPoll(session) {
     if (session !== state.session) return;
     stopPlayerPolling();
-    if (canPollPlayer(session)) state.playerTimer = window.setTimeout(() => pollGuidedPlayer(session), SESSION_REFRESH_DELAY_MS);
+    if (canPollPlayer(session)) state.playerTimer = scheduleSessionRefresh(() => pollGuidedPlayer(session));
   }
 
   async function pollGuidedPlayer(session = state.session) {
@@ -263,7 +266,7 @@
     const ranking = topThree.map(({ service }) => service.name);
     state.result = { ...topThree[0].service, date, runnersUp: ranking.slice(1) };
     $('#result-name').textContent = state.result.headline;
-    $('#result-illustration').src = `assets/illustrations/results/${state.result.id}.webp`;
+    $('#result-illustration').src = serviceArtwork(state.result.id);
     const { profile } = state.result;
     $('#result-profile').hidden = !profile;
     $('#result-placement').hidden = !profile?.placement;
@@ -363,9 +366,42 @@
     if (region.textContent !== text) region.textContent = text;
   }
 
+  function serviceArtwork(serviceId) {
+    return `assets/illustrations/results/${serviceId}.png`;
+  }
+
+  function stopRefreshCountdown() {
+    window.clearInterval(state.refreshCountdown);
+    state.refreshCountdown = null;
+    $('#session-refresh-timer').hidden = true;
+  }
+
+  function scheduleSessionRefresh(refresh) {
+    const timer = $('#session-refresh-timer');
+    const fill = $('#session-refresh-fill');
+    const deadline = performance.now() + SESSION_REFRESH_DELAY_MS;
+    function updateCountdown() {
+      const remaining = Math.max(0, deadline - performance.now());
+      showMessage('#session-refresh-seconds', `${Math.ceil(remaining / 1000)} s`);
+      fill.style.transform = `scaleX(${remaining / SESSION_REFRESH_DELAY_MS})`;
+    }
+    timer.hidden = false;
+    updateCountdown();
+    state.refreshCountdown = window.setInterval(updateCountdown, 100);
+    return window.setTimeout(() => {
+      window.clearInterval(state.refreshCountdown);
+      state.refreshCountdown = null;
+      showMessage('#session-refresh-seconds', '…');
+      fill.style.transform = 'scaleX(0)';
+      refresh();
+    }, SESSION_REFRESH_DELAY_MS);
+  }
+
   function stopAdminPolling() {
-    if (state.pollTimer) window.clearTimeout(state.pollTimer);
+    if (state.pollTimer === null) return;
+    window.clearTimeout(state.pollTimer);
     state.pollTimer = null;
+    stopRefreshCountdown();
   }
 
   function setAdminView(view) {
@@ -474,21 +510,20 @@
       const row = document.createElement('li');
       const name = document.createElement('span');
       const value = document.createElement('strong');
-      const bar = document.createElement('div');
-      const fill = document.createElement('span');
       row.className = 'admin-result';
       name.className = 'admin-result__name';
       if (service.letter) {
-        row.dataset.letter = service.letter;
-        name.append(adminLetter(service.letter));
+        const icon = document.createElement('img');
+        icon.className = 'admin-result__icon';
+        icon.width = 120;
+        icon.height = 120;
+        icon.alt = '';
+        icon.src = serviceArtwork(service.id);
+        row.append(icon);
       }
-      name.append(service.name);
+      name.textContent = service.name;
       value.textContent = String(count);
-      bar.className = 'admin-result__bar';
-      bar.setAttribute('aria-hidden', 'true');
-      fill.style.width = `${total ? Math.round(count / total * 100) : 0}%`;
-      bar.append(fill);
-      row.append(name, bar, value);
+      row.append(name, value);
       return row;
     }));
   }
@@ -508,7 +543,7 @@
     $('#admin-view-services').hidden = !finished;
     $('#admin-guided').hidden = finished || cancelled;
     $('#admin-guided-invite').hidden = !waiting;
-    $('#admin-session-details').hidden = waiting;
+    $('#admin-session-details').hidden = waiting || finished || cancelled;
     $('#close-session-button').hidden = finished || cancelled;
     showMessage('#close-session-button', 'Interrompre la partie');
     state.admin.closed = finished || cancelled;
@@ -525,9 +560,10 @@
     showMessage('#admin-status', waiting ? 'En attente du départ' : 'Partie en cours');
     showMessage('#admin-guided-step', waiting ? '' : `Question ${game.questionNumber} sur ${QUESTIONS.length}`);
     showMessage('#admin-guided-title', waiting ? 'Salle d’attente' : question.question);
+    const participants = game.participants ?? Math.max(game.answered, game.connected);
     showMessage('#admin-guided-count', waiting
       ? `${game.connected} ${game.connected > 1 ? 'personnes connectées' : 'personne connectée'}`
-      : `${game.answered} ${game.answered > 1 ? 'réponses enregistrées' : 'réponse enregistrée'}`);
+      : `${game.answered} / ${participants} ${participants > 1 ? 'participants ont répondu' : 'participant a répondu'}`);
     showMessage('#admin-guided-advance', waiting ? 'Démarrer le quiz' : !revealed ? 'Clore la question'
       : game.questionNumber === QUESTIONS.length ? 'Afficher les résultats' : 'Question suivante');
     if (waiting && previous?.phase !== 'waiting') {
@@ -601,7 +637,7 @@
     stopAdminPolling();
     const admin = state.admin;
     if (!admin || admin.closed || screens.admin.hidden || document.visibilityState === 'hidden') return;
-    if (!admin.advancing) state.pollTimer = window.setTimeout(() => updateAdmin(admin), SESSION_REFRESH_DELAY_MS);
+    if (!admin.advancing) state.pollTimer = scheduleSessionRefresh(() => updateAdmin(admin));
   }
 
   async function advanceGuidedAdmin() {
@@ -630,6 +666,8 @@
 
   function openAdmin(admin, initialPayload = null) {
     stopAdminPolling();
+    stopPlayerPolling();
+    state.session = null;
     state.admin = admin;
     state.adminRefresh = null;
     state.adminQuestions = null;

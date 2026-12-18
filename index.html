@@ -20,6 +20,11 @@
   <header class="topbar">
     <div class="page-width">
       <a class="wordmark" href="#accueil" aria-label="Séné Quiz, accueil">Séné <b>Quiz</b></a>
+      <span id="session-refresh-timer" class="refresh-timer" role="timer" aria-label="Prochaine actualisation" title="Prochaine actualisation" hidden>
+        <span class="refresh-timer__icon" aria-hidden="true">↻</span>
+        <span id="session-refresh-seconds"></span>
+        <span class="refresh-timer__track" aria-hidden="true"><span id="session-refresh-fill"></span></span>
+      </span>
     </div>
   </header>
   <main class="page-width">
@@ -160,7 +165,7 @@
       <div class="result__summary">
         <article class="certificate">
           <div class="certificate__portrait">
-            <img id="result-illustration" class="certificate__illustration" width="640" height="640" alt="" decoding="async">
+            <img id="result-illustration" class="certificate__illustration" width="640" height="640" alt="">
           </div>
           <h2 id="result-name" tabindex="-1"></h2>
         </article>
